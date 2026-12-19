@@ -826,6 +826,12 @@ dialog .pill {
   font-size: 27px;
   margin-bottom: 10px;
 }
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
 .text-action {
   display: block;
   font-weight: 600;

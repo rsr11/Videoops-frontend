@@ -146,6 +146,12 @@ export class Session implements OnDestroy {
     return this.refreshTask;
   }
 
+  // Waits for a restore that is already running (e.g. after a page reload).
+  // Never starts one, so signed-out visitors don't trigger a refresh request.
+  ready(): Promise<void> {
+    return this.refreshTask ?? Promise.resolve();
+  }
+
   private onVisible = () => {
     if (!document.hidden && this.token && this.expires - Date.now() < 60000) void this.restore();
   };

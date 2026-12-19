@@ -1,0 +1,23 @@
+@if (session.user(); as user) {
+<header class="wrap bar">
+  <a class="brand" routerLink="/"><img src="mark.svg" alt="" />VideoOps</a>
+  <div class="who">
+    <span class="initial">{{ user.email.charAt(0).toUpperCase() }}</span>
+    <span class="email">{{ user.email }}</span>
+    <button class="signout" (click)="logout()" [disabled]="session.busy()">Sign out</button>
+  </div>
+</header>
+<main class="wrap">
+  <h1>Workspace</h1>
+  <div class="grid">
+    <section aria-labelledby="usage-title">
+      <h2 id="usage-title">Usage</h2>
+      <p class="muted">Your daily and monthly limits will show here.</p>
+    </section>
+    <section aria-labelledby="jobs-title">
+      <h2 id="jobs-title">Recent jobs</h2>
+      <p class="muted">Your video jobs and their status will show here.</p>
+    </section>
+  </div>
+</main>
+}

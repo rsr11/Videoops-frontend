@@ -8,7 +8,8 @@
   <div class="header-actions">
     <button class="account" (click)="open('Sign in')">
       @if (session.user(); as user) {
-        <span class="initial">{{ user.email.charAt(0).toUpperCase() }}</span>Account
+        <span class="initial">{{ user.email.charAt(0).toUpperCase() }}</span
+        >Account
       } @else if (session.pendingLogout()) {
         Retry logout
       } @else {
@@ -204,11 +205,18 @@
       @if (session.user(); as user) {
         <div class="profile">
           <span class="initial">{{ user.email.charAt(0).toUpperCase() }}</span>
-          <strong>{{ user.email }}</strong><span>Signed in with Google</span>
+          <strong>{{ user.email }}</strong
+          ><span>Signed in with Google</span>
         </div>
-        <button class="pill lime" (click)="open()">
+        <!-- <button class="pill lime" (click)="open()">
           Preview your video <vo-icon name="arrow" />
-        </button>
+        </button> -->
+        <div class="account-actions">
+          <a class="pill dark" routerLink="/dashboard">Open dashboard <vo-icon name="arrow" /></a>
+          <button class="pill lime" (click)="open()">
+            Preview your video <vo-icon name="arrow" />
+          </button>
+        </div>
         <button class="text-action" (click)="logout()" [disabled]="session.busy()">Sign out</button>
       } @else if (session.pendingLogout()) {
         <p role="status">{{ session.notice() || 'Waiting for sign-out confirmation.' }}</p>
