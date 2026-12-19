@@ -17,7 +17,7 @@ import { centerCrop, formats, type Format } from './formats';
 type Panel = 'Sign in' | 'Preview your video' | 'Privacy' | 'Terms' | 'Contact';
 
 @Component({
-  selector: 'vo-root',
+  selector: 'vo-landing',
   imports: [Demo, Icon, GoogleButton],
   templateUrl: './app.html',
   host: { '(window:keydown.escape)': 'menu.set(false)' },
