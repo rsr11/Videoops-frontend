@@ -7,6 +7,14 @@ const routes = new Map([
   ['/api/v1/auth/logout', 'videoops_refresh'],
   ['/api/v1/auth/me', null],
 ]);
+// Read-only workspace routes. They use the Bearer token only, never cookies.
+const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const workspace = new RegExp(
+  '^/api/v1/workspace/(?:usage|jobs(?:\\?[a-zA-Z0-9=&_]*)?|jobs/' + uuid + '(?:/download-url)?)$',
+);
+
+// Workspace writes: request an upload URL, then start a job. POST + JSON + Bearer only.
+const workspaceWrites = new Set(['/api/v1/workspace/uploads', '/api/v1/workspace/jobs']);
 
 module.exports = {
   '/api/': {
@@ -14,12 +22,17 @@ module.exports = {
     changeOrigin: false,
     bypass(req) {
       const { method, url, headers } = req;
-      const me = url === '/api/v1/auth/me';
-      if (!routes.has(url) || headers.host !== 'localhost:4200') return false;
+      const read = method === 'GET' && (url === '/api/v1/auth/me' || workspace.test(url));
+      const write = method === 'POST' && workspaceWrites.has(url);
+      const bearer = read || write;
+      if (!(routes.has(url) || bearer) || headers.host !== 'localhost:4200') return false;
       if (headers['sec-fetch-site'] && headers['sec-fetch-site'] !== 'same-origin') return false;
-      if (me) {
-        if (method !== 'GET' || !headers.authorization?.startsWith('Bearer ')) return false;
+      if (bearer) {
+        if (!headers.authorization?.startsWith('Bearer ')) return false;
         if (headers.origin && headers.origin !== 'http://localhost:4200') return false;
+        if (write && !headers.origin) return false;
+        if (write && !/^application\/json(?:\s*;|$)/i.test(headers['content-type'] || ''))
+          return false;
       } else {
         if (method !== 'POST' || headers.origin !== 'http://localhost:4200') return false;
         if (!/^application\/json(?:\s*;|$)/i.test(headers['content-type'] || '')) return false;

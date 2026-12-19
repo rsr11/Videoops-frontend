@@ -1,12 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { Session } from '../auth/session';
 import {
+  isCreatedJob,
   isDownloadLink,
   isJobPage,
+  isUploadTicket,
   isUsage,
+  uploadHeaders,
+  type CreatedJob,
   type DownloadLink,
   type JobPage,
+  type UploadTicket,
   type Usage,
+  type VideoPreset,
 } from './workspace.models';
 
 export class WorkspaceError extends Error {
@@ -15,26 +21,77 @@ export class WorkspaceError extends Error {
   }
 }
 
+// The S3 PUT failed. status 0 = blocked (e.g. bucket CORS) or the network dropped.
+export class StorageError extends Error {
+  constructor(readonly status: number) {
+    super('Upload to storage failed');
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class WorkspaceApi {
   private readonly session = inject(Session);
 
   usage(): Promise<Usage> {
-    return this.get('usage', isUsage);
+    return this.request('GET', 'usage', undefined, isUsage);
   }
   jobs(page = 0, size = 10): Promise<JobPage> {
-    return this.get(`jobs?page=${page}&size=${size}`, isJobPage);
+    return this.request('GET', `jobs?page=${page}&size=${size}`, undefined, isJobPage);
   }
   downloadLink(jobId: string): Promise<DownloadLink> {
-    return this.get(`jobs/${encodeURIComponent(jobId)}/download-url`, isDownloadLink);
+    return this.request(
+      'GET',
+      `jobs/${encodeURIComponent(jobId)}/download-url`,
+      undefined,
+      isDownloadLink,
+    );
+  }
+  // Reserves upload quota and returns a 5-minute pre-signed S3 URL.
+  createUpload(sizeBytes: number): Promise<UploadTicket> {
+    return this.request('POST', 'uploads', { sizeBytes }, isUploadTicket);
+  }
+  createJob(objectKey: string, preset: VideoPreset): Promise<CreatedJob> {
+    return this.request('POST', 'jobs', { objectKey, preset }, isCreatedJob);
   }
 
-  private async get<T>(path: string, valid: (data: unknown) => data is T): Promise<T> {
-    let response = await this.send(path);
+  // Sends the file straight to S3. XMLHttpRequest, because fetch can't report upload progress.
+  upload(
+    ticket: UploadTicket,
+    file: File,
+    progress: (fraction: number) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (signal.aborted) return reject(new DOMException('Upload cancelled', 'AbortError'));
+      const xhr = new XMLHttpRequest();
+      xhr.open('PUT', ticket.uploadUrl);
+      for (const [name, value] of uploadHeaders(ticket.requiredHeaders)) {
+        xhr.setRequestHeader(name, value);
+      }
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) progress(event.loaded / event.total);
+      };
+      xhr.onload = () =>
+        xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new StorageError(xhr.status));
+      xhr.onerror = () => reject(new StorageError(0));
+      xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'));
+      signal.addEventListener('abort', () => xhr.abort(), { once: true });
+      xhr.send(file);
+    });
+  }
+
+  private async request<T>(
+    method: 'GET' | 'POST',
+    path: string,
+    body: object | undefined,
+    valid: (data: unknown) => data is T,
+  ): Promise<T> {
+    let response = await this.send(method, path, body);
     if (response.status === 401) {
       // The access token can expire while the tab sleeps. Refresh once, then retry.
+      // Safe for POSTs too: Spring rejects an expired token before doing anything.
       await this.session.restore();
-      response = await this.send(path);
+      response = await this.send(method, path, body);
     }
     if (!response.ok) throw new WorkspaceError(response.status);
     const data: unknown = await response.json();
@@ -42,12 +99,16 @@ export class WorkspaceApi {
     return data;
   }
 
-  private send(path: string): Promise<Response> {
+  private send(method: 'GET' | 'POST', path: string, body?: object): Promise<Response> {
     const authorization = this.session.authorization();
     // Signed out: fail without contacting the API (and without a refresh attempt).
     if (!authorization) throw new WorkspaceError(401);
+    const headers: Record<string, string> = { Authorization: authorization };
+    if (body) headers['Content-Type'] = 'application/json';
     return fetch('/api/v1/workspace/' + path, {
-      headers: { Authorization: authorization },
+      method,
+      headers,
+      body: body && JSON.stringify(body),
       credentials: 'omit',
       redirect: 'error',
       cache: 'no-store',

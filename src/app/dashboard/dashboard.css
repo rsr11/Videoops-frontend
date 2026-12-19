@@ -51,7 +51,12 @@ h1 {
   color: #373736;
   letter-spacing: -0.035em;
 }
-.refresh {
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.actions .pill {
   flex: none;
   font-size: 17px;
   padding: 0.6em 1.4em;
@@ -85,6 +90,162 @@ h2 {
 }
 .muted {
   color: #535351;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #ecfccb;
+}
+
+/* New export — light card, lime accents, Studio-style format buttons. */
+.composer {
+  margin-bottom: clamp(16px, 2vw, 28px);
+  border: 2px solid var(--ink);
+}
+.composer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.composer-head h2 {
+  margin: 0;
+}
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 20px;
+}
+.close:hover:not(:disabled) {
+  background: #edece7;
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(16px, 2vw, 28px);
+  margin-top: 18px;
+}
+.choice {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.label {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: #535351;
+}
+.drop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 84px;
+  padding: 14px 18px;
+  border: 2px dashed #bdbab4;
+  border-radius: 18px;
+  text-align: left;
+}
+.drop:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+.filename {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.presets {
+  display: flex;
+  gap: 8px;
+}
+.preset {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 84px;
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+}
+/* Shapes differ in height (25 / 20 / 16px); pad them so the labels line up. */
+.preset .ratio[data-preset='SQUARE'] {
+  margin-block: 2.5px;
+}
+.preset .ratio[data-preset='LANDSCAPE'] {
+  margin-block: 4.5px;
+}
+.preset input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.preset.on {
+  border: 2px solid var(--lime);
+  background: #f4ffe0;
+}
+.preset:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.preset:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+.upload-issue {
+  margin-top: 16px;
+  color: #ad2722;
+}
+.composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  min-height: 52px;
+  margin-top: 20px;
+}
+.composer-foot .pill {
+  font-size: 17px;
+  padding: 0.6em 1.4em;
+}
+.progress {
+  flex: 1;
+  height: 10px;
+  border-radius: 10px;
+  background: #edece7;
+  overflow: hidden;
+}
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+  background: var(--lime);
+  transition: width 0.2s;
+}
+.text-button {
+  min-height: 44px;
+  font-weight: 620;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* Usage — the dark "VideoOps Studio" panel. */
@@ -247,6 +408,16 @@ h2 {
     display: inline-block;
     margin: 0 0 0 0.04em;
     font-size: inherit;
+  }
+  .choices {
+    grid-template-columns: 1fr;
+  }
+  .preset {
+    font-size: 13px;
+  }
+  .composer-foot .pill {
+    width: 100%;
+    justify-content: center;
   }
   .jobs li {
     flex-wrap: wrap;

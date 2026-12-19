@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  checkVideo,
   formatBytes,
+  isCreatedJob,
+  isUploadTicket,
+  uploadHeaders,
   isDownloadLink,
   isJobPage,
   isUsage,
@@ -42,4 +46,41 @@ test('responses are checked before use', () => {
   assert.ok(isDownloadLink({ downloadUrl: 'https://bucket.s3.amazonaws.com/x' }));
   assert.ok(!isDownloadLink({ downloadUrl: 'javascript:alert(1)' }));
   assert.ok(!isDownloadLink({ downloadUrl: 'http://example.org/x' }));
+});
+test('uploads must be non-empty MP4s up to 100 MB', () => {
+  const mb = 1024 * 1024;
+  assert.equal(checkVideo({ name: 'clip.mp4', size: 5 * mb }), '');
+  assert.equal(checkVideo({ name: 'CLIP.MP4', size: 100 * mb }), '');
+  assert.equal(checkVideo({ name: 'clip.mp4', size: 100 * mb + 1 }), 'Videos can be up to 100 MB.');
+  assert.equal(checkVideo({ name: 'clip.mp4', size: 0 }), 'Choose a non-empty MP4 file.');
+  assert.equal(checkVideo({ name: 'clip.mov', size: mb }), 'Choose a non-empty MP4 file.');
+});
+
+test('S3 upload headers skip the ones the browser controls', () => {
+  assert.deepEqual(
+    uploadHeaders({
+      'content-length': ['5'],
+      'content-type': ['video/mp4'],
+      host: ['bucket.s3.amazonaws.com'],
+      'if-none-match': ['*'],
+    }),
+    [
+      ['content-type', 'video/mp4'],
+      ['if-none-match', '*'],
+    ],
+  );
+});
+
+test('upload tickets and created jobs are checked before use', () => {
+  const ticket = {
+    objectKey: 'uploads/a.mp4',
+    uploadUrl: 'https://bucket.s3.amazonaws.com/uploads/a.mp4?X-Amz-Signature=x',
+    expiresAt: '2026-12-19T10:00:00Z',
+    requiredHeaders: { 'content-type': ['video/mp4'] },
+  };
+  assert.ok(isUploadTicket(ticket));
+  assert.ok(!isUploadTicket({ ...ticket, uploadUrl: 'http://bucket/x' }));
+  assert.ok(!isUploadTicket({ ...ticket, requiredHeaders: { a: 'b' } }));
+  assert.ok(isCreatedJob({ id: 'x', status: 'PENDING' }));
+  assert.ok(!isCreatedJob({ jobId: 'x', status: 'PENDING' }));
 });

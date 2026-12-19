@@ -98,3 +98,58 @@ export function isDownloadLink(data: unknown): data is DownloadLink {
   const link = data as DownloadLink;
   return typeof link?.downloadUrl === 'string' && /^https:\/\//.test(link.downloadUrl);
 }
+
+// OwnedStorageService.MAX_BYTES
+export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+
+// OwnedStorageService.UploadResponse: a 5-minute pre-signed S3 PUT.
+export interface UploadTicket {
+  objectKey: string;
+  uploadUrl: string;
+  expiresAt: string;
+  requiredHeaders: Record<string, string[]>;
+}
+
+// job.VideoJob, returned by POST /jobs. Note: `id`, not `jobId`.
+export interface CreatedJob {
+  id: string;
+  preset: VideoPreset;
+  status: JobStatus;
+  createdAt: string;
+  updatedAt: string;
+  error: string | null;
+}
+
+// Same rule as the landing preview, plus the backend's size limit. '' means OK.
+export function checkVideo(file: { name: string; size: number }) {
+  if (!file.size || !/\.mp4$/i.test(file.name)) return 'Choose a non-empty MP4 file.';
+  if (file.size > MAX_UPLOAD_BYTES) return 'Videos can be up to 100 MB.';
+  return '';
+}
+
+// Headers for the S3 PUT. The browser sets Host and Content-Length itself
+// (from the file), and refuses to let scripts set them.
+export function uploadHeaders(required: Record<string, string[]>): [string, string][] {
+  return Object.entries(required)
+    .filter(([name]) => !['host', 'content-length'].includes(name.toLowerCase()))
+    .map(([name, values]) => [name, values.join(',')]);
+}
+
+export function isUploadTicket(data: unknown): data is UploadTicket {
+  const ticket = data as UploadTicket;
+  return (
+    typeof ticket?.objectKey === 'string' &&
+    typeof ticket.uploadUrl === 'string' &&
+    /^https:\/\//.test(ticket.uploadUrl) &&
+    typeof ticket.requiredHeaders === 'object' &&
+    ticket.requiredHeaders !== null &&
+    Object.values(ticket.requiredHeaders).every(
+      (values) => Array.isArray(values) && values.every((v) => typeof v === 'string'),
+    )
+  );
+}
+
+export function isCreatedJob(data: unknown): data is CreatedJob {
+  const job = data as CreatedJob;
+  return typeof job?.id === 'string' && typeof job.status === 'string';
+}

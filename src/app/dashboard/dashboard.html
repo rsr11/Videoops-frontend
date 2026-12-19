@@ -13,12 +13,112 @@
         <h1>Your <em class="stroke">workspace.</em></h1>
         <p class="lede">Track your exports and download them when they’re ready.</p>
       </div>
-      <button class="pill dark refresh" (click)="load()" [disabled]="loading()">
-        {{ loading() ? 'Refreshing…' : 'Refresh' }}
-      </button>
+      <div class="actions">
+        @if (!composing()) {
+          <button class="pill lime" (click)="compose()">New video <vo-icon name="upload" /></button>
+        }
+        <button class="pill dark refresh" (click)="load()" [disabled]="loading()">
+          {{ loading() ? 'Refreshing…' : 'Refresh' }}
+        </button>
+      </div>
     </div>
     @if (problem()) {
       <p class="problem" role="alert">{{ problem() }}</p>
+    }
+    @if (notice()) {
+      <p class="notice" role="status"><vo-icon name="check" /> {{ notice() }}</p>
+    }
+    @if (composing()) {
+      <section class="composer" aria-labelledby="new-title">
+        <div class="composer-head">
+          <h2 id="new-title">New export</h2>
+          <button
+            class="close"
+            aria-label="Close new export"
+            (click)="composing.set(false)"
+            [disabled]="phase() !== 'idle'"
+          >
+            <vo-icon name="close" />
+          </button>
+        </div>
+        <input
+          #picker
+          type="file"
+          accept=".mp4,video/mp4"
+          hidden
+          (change)="choose(picker.files?.[0]); picker.value = ''"
+        />
+        <div class="choices">
+          <div class="choice">
+            <span class="label">1. Video</span>
+            <button class="drop" (click)="picker.click()" [disabled]="phase() !== 'idle'">
+              <span class="format" aria-hidden="true"><vo-icon name="upload" /></span>
+              @if (file(); as f) {
+                <span class="job">
+                  <strong class="filename">{{ f.name }}</strong>
+                  <span class="meta">{{ formatBytes(f.size) }} · Change file</span>
+                </span>
+              } @else {
+                <span class="job">
+                  <strong>Choose an MP4</strong>
+                  <span class="meta">Up to 100 MB</span>
+                </span>
+              }
+            </button>
+          </div>
+          <fieldset class="choice">
+            <legend class="label">2. Format</legend>
+            <div class="presets">
+              @for (p of presets; track p) {
+                <label class="preset" [class.on]="preset() === p">
+                  <input
+                    type="radio"
+                    name="preset"
+                    [value]="p"
+                    [checked]="preset() === p"
+                    (change)="preset.set(p)"
+                    [disabled]="phase() !== 'idle'"
+                  />
+                  <span class="ratio" [attr.data-preset]="p" aria-hidden="true"></span>
+                  {{ presetLabel(p) }}
+                </label>
+              }
+            </div>
+          </fieldset>
+        </div>
+        @if (uploadIssue()) {
+          <p class="upload-issue" role="alert">{{ uploadIssue() }}</p>
+        }
+        <div class="composer-foot">
+          @switch (phase()) {
+            @case ('uploading') {
+              <div
+                class="progress"
+                role="progressbar"
+                aria-label="Upload progress"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="percent()"
+              >
+                <span [style.width.%]="percent()"></span>
+              </div>
+              <span class="meta">Uploading… {{ percent() }}%</span>
+              <button class="text-button" (click)="cancel()">Cancel</button>
+            }
+            @case ('requesting') {
+              <span class="meta">Preparing upload…</span>
+            }
+            @case ('starting') {
+              <span class="meta">Starting your job…</span>
+            }
+            @default {
+              <button class="pill lime" (click)="start()" [disabled]="!file()">
+                Upload and convert <vo-icon name="arrow" />
+              </button>
+            }
+          }
+        </div>
+      </section>
     }
     <div class="grid">
       <section class="usage" aria-labelledby="usage-title">

@@ -87,3 +87,22 @@ test('workspace reads need a bearer token, never forward cookies, and stay read-
   foreign.headers.origin = 'http://example.org';
   assert.equal(bypass(foreign), false);
 });
+test('workspace writes are limited to upload tickets and job creation', () => {
+  const write = (url, extra = {}) => ({
+    ...post({ authorization: 'Bearer example', ...extra }),
+    url,
+  });
+  for (const url of ['/api/v1/workspace/uploads', '/api/v1/workspace/jobs']) {
+    const req = write(url, { cookie: 'videoops_refresh=secret' });
+    assert.equal(bypass(req), undefined, url);
+    assert.equal(req.headers.cookie, undefined);
+    assert.equal(req.headers.origin, 'http://localhost:8080');
+  }
+  assert.equal(bypass(write('/api/v1/workspace/jobs?page=0')), false);
+  assert.equal(bypass(write('/api/v1/workspace/usage')), false);
+  assert.equal(bypass(write('/api/v1/workspace/uploads', { authorization: undefined })), false);
+  assert.equal(bypass(write('/api/v1/workspace/uploads', { origin: 'http://example.org' })), false);
+  assert.equal(bypass(write('/api/v1/workspace/uploads', { origin: undefined })), false);
+  assert.equal(bypass(write('/api/v1/workspace/uploads', { 'content-type': 'text/plain' })), false);
+  assert.equal(bypass({ ...write('/api/v1/workspace/uploads'), method: 'PUT' }), false);
+});
