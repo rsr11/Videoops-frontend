@@ -1,0 +1,240 @@
+:host {
+  display: block;
+  text-align: center;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: 256fr 144fr 81fr;
+  gap: clamp(9px, 1.15vw, 21px);
+}
+.choice {
+  display: block;
+  min-width: 0;
+  border-radius: 18px;
+}
+.picture {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  border-radius: clamp(12px, 1.3vw, 21px);
+  overflow: hidden;
+  background: #41708d url('/media/skate.webp') center/cover;
+  aspect-ratio: 16/9;
+}
+.choice:nth-child(2) .picture {
+  aspect-ratio: 1;
+}
+.choice:nth-child(3) .picture {
+  aspect-ratio: 9/16;
+}
+video,
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+canvas {
+  opacity: 0;
+}
+canvas.visible {
+  opacity: 1;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  box-shadow:
+    0 0 0 1200px #10151c70,
+    inset 2px 0 #fffe,
+    inset -2px 0 #fffe;
+  transition: width 0.35s;
+}
+.choice:first-child[aria-pressed='true'] .shade {
+  box-shadow: none;
+}
+.picture::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border-radius: inherit;
+  transition: box-shadow 0.2s;
+}
+.choice[aria-pressed='true'] .picture:after {
+  box-shadow: inset 0 0 0 4px var(--lime);
+}
+.choice[aria-pressed='false']:hover .picture:after {
+  box-shadow: inset 0 0 0 3px #fff9;
+}
+.check {
+  position: absolute;
+  right: 13px;
+  top: 13px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--lime);
+  width: 30px;
+  height: 30px;
+  font-size: 20px;
+}
+.caption {
+  display: flex;
+  justify-content: center;
+  gap: 0.7em;
+  font-size: clamp(15px, 1.45vw, 23px);
+  font-weight: 520;
+  letter-spacing: -0.035em;
+  padding: 16px 0 0;
+}
+.player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: clamp(17px, 2vw, 32px) -3px 0;
+  font-weight: 510;
+  letter-spacing: -0.04em;
+  font-size: clamp(15px, 1.3vw, 21px);
+  font-variant-numeric: tabular-nums;
+}
+.player button {
+  font-size: 28px;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.round {
+  border: 2px solid;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+}
+.player input {
+  --rail: linear-gradient(to right, #ace639 var(--played), #cfcecb var(--played));
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  cursor: pointer;
+}
+.player input::-webkit-slider-runnable-track {
+  height: 7px;
+  border-radius: 7px;
+  background: var(--rail);
+}
+.player input::-moz-range-track {
+  height: 7px;
+  border-radius: 7px;
+  background: var(--rail);
+}
+.player input::-webkit-slider-thumb {
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: black;
+  margin-top: -5px;
+}
+.player input::-moz-range-thumb {
+  width: 17px;
+  height: 17px;
+  border: 0;
+  border-radius: 50%;
+  background: black;
+}
+.mobile-formats {
+  display: none;
+}
+@media (min-width: 951px) and (min-aspect-ratio: 3/2) {
+  .player {
+    margin-top: clamp(9px, 1.65vh, 26px);
+  }
+  .caption {
+    padding-top: clamp(9px, 1.45vh, 16px);
+  }
+}
+@media (max-width: 730px) {
+  .gallery {
+    display: block;
+  }
+  .choice {
+    width: 100%;
+  }
+  .choice:not(:first-child),
+  .caption,
+  .gallery .check,
+  .picture:after {
+    display: none;
+  }
+  .picture {
+    border-radius: 16px;
+  }
+  .player {
+    gap: 8px;
+    margin: 7px -7px 10px;
+    font-size: 14px;
+  }
+  .round {
+    width: 27px;
+    height: 27px;
+    font-size: 15px;
+  }
+  .player button {
+    font-size: 22px;
+  }
+  .mobile-formats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .mobile-formats button {
+    position: relative;
+    padding: 14px 0 10px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    font-size: 13px;
+    border-radius: 15px;
+    border: 1px solid #b7b6b2;
+  }
+  .mobile-formats strong {
+    font-size: 18px;
+    letter-spacing: -0.055em;
+  }
+  .mobile-formats button[aria-pressed='true'] {
+    background: #f4ffd5;
+    border-color: #a1d924;
+    box-shadow: inset 0 0 0 1.5px #abe835;
+  }
+  .shape {
+    width: 31px;
+    height: 18px;
+    border: 2px solid;
+    border-radius: 4px;
+    margin: 3px 0 7px;
+  }
+  button:nth-child(2) .shape {
+    width: 22px;
+    height: 22px;
+    margin: 1px 0 5px;
+  }
+  button:nth-child(3) .shape {
+    width: 15px;
+    height: 24px;
+    margin: 0 0 4px;
+  }
+  .check {
+    top: 7px;
+    right: 6px;
+    width: 18px;
+    height: 18px;
+    font-size: 14px;
+  }
+}

@@ -1,0 +1,257 @@
+<a href="#content" class="skip">Skip to content</a>
+<header id="top" class="wrap">
+  <a class="brand" href="#top" (click)="menu.set(false)"><img src="mark.svg" alt="" />VideoOps</a>
+  <nav id="nav" aria-label="Main" [class.open]="menu()" (click)="menu.set(false)">
+    <a href="#how">How it works</a><a href="#formats">Formats</a>
+    <a class="mobile" href="#studio">Studio</a><a class="mobile" href="#faq">FAQ</a>
+  </nav>
+  <div class="header-actions">
+    <button class="account" (click)="open('Sign in')">
+      @if (session.user(); as user) {
+        <span class="initial">{{ user.email.charAt(0).toUpperCase() }}</span>Account
+      } @else if (session.pendingLogout()) {
+        Retry logout
+      } @else {
+        Sign in
+      }
+    </button>
+    <button class="pill dark desktop" (click)="start()">
+      {{ session.user() ? 'Preview video' : 'Get started' }}
+    </button>
+    <button
+      class="hamburger mobile"
+      aria-label="Menu"
+      [attr.aria-expanded]="menu()"
+      aria-controls="nav"
+      (click)="menu.set(!menu())"
+    >
+      <vo-icon [name]="menu() ? 'close' : 'menu'" />
+    </button>
+  </div>
+</header>
+<main id="content" (click)="menu.set(false)">
+  @if (session.notice() || session.pendingLogout()) {
+    <div class="session-notice wrap" role="status">
+      {{ session.notice() || 'Sign-out is pending.' }}
+      @if (session.pendingLogout()) {
+        <button (click)="logout()" [disabled]="session.busy()">Retry sign-out</button>
+      } @else if (session.expired()) {
+        <button (click)="open('Sign in')">Sign in again</button>
+      } @else {
+        <button (click)="session.restore()" [disabled]="session.busy()">Retry session</button>
+      }
+    </div>
+  }
+  <section class="wrap hero" aria-label="Video format preview">
+    <h1>One video. <em class="stroke">Every format.</em></h1>
+    <p>See what stays in frame before you export.</p>
+    <button class="pill lime" (click)="start()">
+      {{ session.user() ? 'Preview your video' : 'Start converting for free' }}
+      <vo-icon name="arrow" />
+    </button>
+    <vo-demo id="formats" />
+  </section>
+  <section class="wrap how" id="how">
+    <h2>How it <em class="stroke">works.</em></h2>
+    <ol>
+      @for (step of steps; track step.title) {
+        <li>
+          <span class="step-icon"><vo-icon [name]="step.icon" /></span>
+          <div>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.text }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
+  <section id="studio" class="wrap studio">
+    <div>
+      <h2>Inside the <em>studio.</em></h2>
+      <ul class="desktop">
+        @for (item of features; track item[0]; let i = $index) {
+          <li>
+            <vo-icon [name]="i === 0 ? 'layers' : i === 1 ? 'crop' : 'download'" />
+            <div>
+              <h3>{{ item[0] }}</h3>
+              <p>{{ item[1] }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+    <div class="studio-card">
+      <div class="brand"><img alt="" src="mark.svg" />VideoOps Studio</div>
+      <div class="studio-image">
+        <span class="overlay" [style.width.%]="studioCrop().width * 100"></span>
+      </div>
+      <div class="studio-buttons">
+        @for (f of formats; track f.ratio) {
+          <button [attr.aria-pressed]="f === studioFormat()" (click)="studioFormat.set(f)">
+            {{ f.ratio }}
+          </button>
+        }
+        <button class="pill lime" (click)="open('Preview your video', studioFormat())">
+          Try {{ studioFormat().label.toLowerCase() }} <vo-icon name="arrow" />
+        </button>
+      </div>
+    </div>
+    <p class="mobile">
+      Preview the center crop, then track your export until it’s ready to download.
+    </p>
+  </section>
+  <section class="wrap uses">
+    <h2>Made for your <em class="stroke">next post.</em></h2>
+    <div class="examples">
+      @for (item of cases; track item[0]) {
+        <article>
+          <div class="story"></div>
+          <div>
+            <h3>{{ item[0] }}</h3>
+            <p>{{ item[1] }}</p>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+  <section id="faq" class="wrap faq">
+    <h2>Common <em>questions.</em></h2>
+    <div>
+      @for (q of questions; track q[0]; let first = $first) {
+        <details [attr.open]="first ? '' : null">
+          <summary>{{ q[0] }}</summary>
+          <p>{{ q[1] }}</p>
+        </details>
+      }
+    </div>
+  </section>
+  <section class="end">
+    <h2>Ready to <em>reframe?</em></h2>
+    <button class="pill dark" (click)="start()">
+      {{ session.user() ? 'Preview your video' : 'Start converting for free' }}
+      <vo-icon name="arrow" />
+    </button>
+  </section>
+</main>
+<footer class="wrap">
+  <a class="brand" href="#top"><img src="mark.svg" alt="" />VideoOps</a>
+  <div>
+    @for (link of footerLinks; track link) {
+      <button (click)="open(link)">{{ link }}</button>
+    }
+  </div>
+  <small>© 2026 VideoOps</small>
+</footer>
+<dialog #dialog aria-labelledby="dialog-title" (close)="dialogActive.set(false); clear()">
+  <div class="dialog-header">
+    <h2 id="dialog-title">
+      {{ panel() === 'Sign in' && session.user() ? 'Your account' : panel() }}
+    </h2>
+    <button aria-label="Close" (click)="dialog.close()"><vo-icon name="close" /></button>
+  </div>
+  @switch (panel()) {
+    @case ('Preview your video') {
+      <p>
+        Choose an MP4 to check the crop on this device. This demo doesn’t upload or export files.
+      </p>
+      <input
+        #file
+        type="file"
+        accept=".mp4,video/mp4"
+        hidden
+        (change)="load(file.files?.[0]); file.value = ''"
+      />
+      @if (issue()) {
+        <p role="alert">{{ issue() }}</p>
+      }
+      @if (localUrl()) {
+        <div
+          class="local"
+          [style.aspect-ratio]="videoAspect() || 16 / 9"
+          [style.width]="videoAspect() ? 'min(100%, ' + videoAspect() * 42 + 'dvh)' : '100%'"
+        >
+          <video
+            #local
+            playsinline
+            controls
+            [src]="localUrl()"
+            (loadedmetadata)="metadata(local)"
+            (error)="unreadable()"
+          ></video>
+          <span
+            class="overlay"
+            [style.width.%]="localCrop().width * 100"
+            [style.height.%]="localCrop().height * 100"
+          ></span>
+        </div>
+        <p class="filename">{{ fileName() }}</p>
+      }
+      <div class="local-buttons" role="group" aria-label="Preview format">
+        @for (f of formats; track f.ratio) {
+          <button [attr.aria-pressed]="selected() === f" (click)="selected.set(f)">
+            {{ f.label }}<br />{{ f.ratio }}
+          </button>
+        }
+      </div>
+      <p aria-live="polite">
+        {{ selected().label }} · {{ selected().width }} × {{ selected().height }} px
+      </p>
+      <button class="pill lime" (click)="file.click()">
+        <vo-icon name="upload" />{{ localUrl() ? 'Replace video' : 'Choose MP4' }}
+      </button>
+    }
+    @case ('Sign in') {
+      @if (session.user(); as user) {
+        <div class="profile">
+          <span class="initial">{{ user.email.charAt(0).toUpperCase() }}</span>
+          <strong>{{ user.email }}</strong><span>Signed in with Google</span>
+        </div>
+        <button class="pill lime" (click)="open()">
+          Preview your video <vo-icon name="arrow" />
+        </button>
+        <button class="text-action" (click)="logout()" [disabled]="session.busy()">Sign out</button>
+      } @else if (session.pendingLogout()) {
+        <p role="status">{{ session.notice() || 'Waiting for sign-out confirmation.' }}</p>
+        <button class="pill dark" (click)="logout()" [disabled]="session.busy()">
+          Retry sign-out
+        </button>
+      } @else if (dialogActive()) {
+        @if (session.busy() && !session.exchanging()) {
+          <p role="status">Checking your session…</p>
+        } @else {
+          <vo-google-button />
+        }
+        <button class="text-action" (click)="open()" [disabled]="session.busy()">
+          Try the preview
+        </button>
+      } @else {
+        <p>You’re signed out.</p>
+        <button class="pill dark" (click)="open('Sign in')">Sign in again</button>
+      }
+    }
+    @case ('Privacy') {
+      <p>
+        Sign-in uses Google and a VideoOps session cookie. The preview reads the file in your
+        browser. It doesn’t upload it or store a copy. Closing the preview releases the local file
+        reference.
+      </p>
+    }
+    @case ('Terms') {
+      <p>
+        This is a local preview. Use footage you have permission to process. No files are submitted
+        for conversion.
+      </p>
+    }
+    @case ('Contact') {
+      <p>
+        For feedback on this build, open an issue in the
+        <a
+          href="https://github.com/rsr11/Videoops-backend/issues"
+          target="_blank"
+          rel="noopener noreferrer"
+          >VideoOps project</a
+        >. Keep personal files and credentials out of reports.
+      </p>
+    }
+  }
+</dialog>

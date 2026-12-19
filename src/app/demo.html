@@ -1,0 +1,87 @@
+<div class="gallery" role="group" aria-label="Sample video formats">
+  @for (f of formats; track f.ratio; let i = $index) {
+    <button
+      type="button"
+      [attr.aria-pressed]="narrow() ? null : selected() === f"
+      [attr.aria-label]="narrow() ? (playing() ? 'Pause sample video' : 'Play sample video') : null"
+      (click)="narrow() ? toggle() : selected.set(f)"
+      class="choice"
+    >
+      <span class="picture">
+        @if (i === 0) {
+          <video
+            #video
+            src="media/demo.mp4"
+            poster="media/skate.webp"
+            playsinline
+            preload="auto"
+            [muted]="muted()"
+            (loadedmetadata)="duration.set(video.duration)"
+            (loadeddata)="paint()"
+            (playing)="animate()"
+            (pause)="stop()"
+            (timeupdate)="sync()"
+            (seeked)="paint()"
+            (ended)="stop()"
+            (error)="error.set(true)"
+            aria-hidden="true"
+          ></video>
+          <span class="shade" [style.width.%]="crop().width * 100"></span>
+        } @else if (i === 1) {
+          <canvas #square width="720" height="720" [class.visible]="ready()"></canvas>
+        } @else {
+          <canvas #portrait width="405" height="720" [class.visible]="ready()"></canvas>
+        }
+        @if (selected() === f) {
+          <span class="check"><vo-icon name="check" /></span>
+        }
+      </span>
+      <span class="caption"
+        >{{ f.label }} <span>{{ f.ratio }}</span></span
+      >
+    </button>
+  }
+</div>
+<div class="player">
+  <button
+    type="button"
+    [attr.aria-label]="playing() ? 'Pause demo' : 'Play demo'"
+    (click)="toggle()"
+  >
+    <span class="round"><vo-icon [name]="playing() ? 'pause' : 'play'" /></span>
+  </button>
+  <span>{{ clock(time()) }}</span>
+  <input
+    type="range"
+    min="0"
+    [max]="duration()"
+    step="0.01"
+    [value]="time()"
+    (input)="seek($any($event.target).valueAsNumber)"
+    aria-label="Video position"
+    [attr.aria-valuetext]="clock(time())"
+    [style.--played]="(time() / duration()) * 100 + '%'"
+  />
+  <span>{{ clock(duration()) }}</span>
+  <button
+    type="button"
+    (click)="muted.set(!muted())"
+    [attr.aria-label]="muted() ? 'Unmute' : 'Mute'"
+  >
+    <vo-icon [name]="muted() ? 'muted' : 'sound'" />
+  </button>
+</div>
+@if (error()) {
+  <p role="alert">The sample couldn’t play. Try a browser with MP4 support.</p>
+}
+<div class="mobile-formats" role="group" aria-label="Choose a crop">
+  @for (f of formats; track f.ratio) {
+    <button type="button" (click)="selected.set(f)" [attr.aria-pressed]="selected() === f">
+      <span class="shape"></span><strong>{{ f.ratio }}</strong
+      >{{ f.label }}
+      @if (selected() === f) {
+        <span class="check"><vo-icon name="check" /></span>
+      }
+    </button>
+  }
+</div>
