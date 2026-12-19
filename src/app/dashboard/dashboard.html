@@ -1,23 +1,99 @@
 @if (session.user(); as user) {
-<header class="wrap bar">
-  <a class="brand" routerLink="/"><img src="mark.svg" alt="" />VideoOps</a>
-  <div class="who">
-    <span class="initial">{{ user.email.charAt(0).toUpperCase() }}</span>
-    <span class="email">{{ user.email }}</span>
-    <button class="signout" (click)="logout()" [disabled]="session.busy()">Sign out</button>
-  </div>
-</header>
-<main class="wrap">
-  <h1>Workspace</h1>
-  <div class="grid">
-    <section aria-labelledby="usage-title">
-      <h2 id="usage-title">Usage</h2>
-      <p class="muted">Your daily and monthly limits will show here.</p>
-    </section>
-    <section aria-labelledby="jobs-title">
-      <h2 id="jobs-title">Recent jobs</h2>
-      <p class="muted">Your video jobs and their status will show here.</p>
-    </section>
-  </div>
-</main>
+  <header class="wrap bar">
+    <a class="brand" routerLink="/"><img src="mark.svg" alt="" />VideoOps</a>
+    <div class="who">
+      <span class="initial">{{ user.email.charAt(0).toUpperCase() }}</span>
+      <span class="email">{{ user.email }}</span>
+      <button class="signout" (click)="logout()" [disabled]="session.busy()">Sign out</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="title">
+      <div>
+        <h1>Your <em class="stroke">workspace.</em></h1>
+        <p class="lede">Track your exports and download them when they’re ready.</p>
+      </div>
+      <button class="pill dark refresh" (click)="load()" [disabled]="loading()">
+        {{ loading() ? 'Refreshing…' : 'Refresh' }}
+      </button>
+    </div>
+    @if (problem()) {
+      <p class="problem" role="alert">{{ problem() }}</p>
+    }
+    <div class="grid">
+      <section class="usage" aria-labelledby="usage-title">
+        <h2 id="usage-title"><img src="mark.svg" alt="" />Usage</h2>
+        @if (usage()) {
+          <dl class="meters">
+            @for (m of meters(); track m.label) {
+              <div>
+                <dt>{{ m.label }}</dt>
+                <dd>
+                  {{ m.bytes ? formatBytes(m.used) : m.used }} /
+                  {{ m.bytes ? formatBytes(m.limit) : m.limit }}
+                </dd>
+                <span class="track" aria-hidden="true">
+                  <span [style.width.%]="m.percent" [class.full]="m.percent >= 100"></span>
+                </span>
+              </div>
+            }
+          </dl>
+          <p class="note">Daily limits reset at midnight UTC.</p>
+        } @else if (loading()) {
+          <p class="muted">Loading…</p>
+        } @else {
+          <p class="muted">Usage isn’t available right now.</p>
+        }
+      </section>
+      <section class="recent" aria-labelledby="jobs-title">
+        <h2 id="jobs-title">Recent jobs</h2>
+        @if (jobs(); as list) {
+          @if (list.length) {
+            <ul class="jobs">
+              @for (job of list; track job.jobId) {
+                <li>
+                  <span class="format" aria-hidden="true">
+                    <span class="ratio" [attr.data-preset]="job.preset"></span>
+                  </span>
+                  <div class="job">
+                    <strong>{{ presetLabel(job.preset) }}</strong>
+                    <span class="meta">
+                      {{ date(job.createdAt) }} · {{ formatBytes(job.sourceSizeBytes) }}
+                    </span>
+                  </div>
+                  <span class="status" [attr.data-status]="job.status">
+                    @if (job.status === 'COMPLETED') {
+                      <vo-icon name="check" />
+                    }
+                    {{ statusLabel(job.status) }}
+                  </span>
+                  @if (job.outputReady) {
+                    <button
+                      class="pill lime download"
+                      (click)="download(job)"
+                      [disabled]="!!downloading()"
+                      [attr.aria-label]="'Download ' + presetLabel(job.preset) + ' video'"
+                    >
+                      {{ downloading() === job.jobId ? 'Preparing…' : 'Download' }}
+                      <vo-icon name="download" />
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="empty">
+              <span class="format" aria-hidden="true"><vo-icon name="upload" /></span>
+              <strong>No jobs yet.</strong>
+              <span class="meta">Your exports will show up here.</span>
+            </div>
+          }
+        } @else if (loading()) {
+          <p class="muted">Loading…</p>
+        } @else {
+          <p class="muted">Jobs aren’t available right now.</p>
+        }
+      </section>
+    </div>
+  </main>
 }

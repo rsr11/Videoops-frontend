@@ -145,6 +145,11 @@ export class Session implements OnDestroy {
       });
     return this.refreshTask;
   }
+  // Authorization header value for API calls, or '' when signed out.
+  // Never log, store or display the result.
+  authorization(): string {
+    return this.token ? 'Bearer ' + this.token : '';
+  }
 
   // Waits for a restore that is already running (e.g. after a page reload).
   // Never starts one, so signed-out visitors don't trigger a refresh request.
