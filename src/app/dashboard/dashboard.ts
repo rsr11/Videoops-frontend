@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Icon } from '../icons';
 import { Session } from '../auth/session';
 import { WorkspaceApi, WorkspaceError } from '../workspace/workspace-api';
 import {
@@ -9,7 +10,6 @@ import {
   type Job,
   type Usage,
 } from '../workspace/workspace.models';
-import { Icon } from '../icons';
 
 function problem(error: unknown) {
   const status = error instanceof WorkspaceError ? error.status : 0;
@@ -20,7 +20,7 @@ function problem(error: unknown) {
 
 @Component({
   selector: 'vo-dashboard',
-  imports: [RouterLink],
+  imports: [RouterLink, Icon],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })

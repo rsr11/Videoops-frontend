@@ -51,3 +51,39 @@ test('profile requests require a bearer token and never forward cookies', () => 
   assert.equal(bypass(req), undefined);
   assert.equal(req.headers.cookie, undefined);
 });
+test('workspace reads need a bearer token, never forward cookies, and stay read-only', () => {
+  const id = '/api/v1/workspace/jobs/a5b92b13-5911-498b-b529-a8506dd0f970';
+  const get = (url) => ({
+    ...post({ origin: undefined, authorization: 'Bearer example' }),
+    url,
+    method: 'GET',
+  });
+  for (const url of [
+    '/api/v1/workspace/usage',
+    '/api/v1/workspace/jobs',
+    '/api/v1/workspace/jobs?page=0&size=10',
+    id,
+    id + '/download-url',
+  ]) {
+    const req = get(url);
+    assert.equal(bypass(req), undefined, url);
+    assert.equal(req.headers.cookie, undefined);
+    assert.equal(req.headers.host, 'localhost:8080');
+  }
+  for (const url of [
+    '/api/v1/workspace/uploads',
+    '/api/v1/workspace/jobs/not-a-uuid',
+    id + '/../../auth/refresh',
+    '/api/v1/workspace/jobs?page=0%26x',
+    '/api/v1/jobs',
+  ]) {
+    assert.equal(bypass(get(url)), false, url);
+  }
+  assert.equal(bypass({ ...get('/api/v1/workspace/usage'), method: 'POST' }), false);
+  const anonymous = get('/api/v1/workspace/usage');
+  delete anonymous.headers.authorization;
+  assert.equal(bypass(anonymous), false);
+  const foreign = get('/api/v1/workspace/usage');
+  foreign.headers.origin = 'http://example.org';
+  assert.equal(bypass(foreign), false);
+});

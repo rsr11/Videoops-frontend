@@ -225,7 +225,7 @@ h2 {
   margin-bottom: 8px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1080px) {
   .grid {
     grid-template-columns: 1fr;
   }

@@ -67,7 +67,7 @@ export const statusLabel = (status: string) => statuses[status as JobStatus] ?? 
 
 export function formatBytes(bytes: number | null | undefined) {
   if (bytes == null || !(bytes >= 0)) return '—';
-  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024) return bytes + '\u00a0B';
   const units = ['KB', 'MB', 'GB'];
   let value = bytes / 1024;
   let unit = 0;
@@ -75,7 +75,7 @@ export function formatBytes(bytes: number | null | undefined) {
     value /= 1024;
     unit++;
   }
-  return (value < 10 ? value.toFixed(1) : Math.round(value)) + ' ' + units[unit];
+  return (value < 10 ? value.toFixed(1) : Math.round(value)) + '\u00a0' + units[unit];
 }
 
 export function isJobPage(data: unknown): data is JobPage {
