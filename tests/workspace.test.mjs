@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   checkVideo,
   formatBytes,
+  formatDate,
+  isActive,
   isCreatedJob,
   isUploadTicket,
   uploadHeaders,
@@ -83,4 +85,15 @@ test('upload tickets and created jobs are checked before use', () => {
   assert.ok(!isUploadTicket({ ...ticket, requiredHeaders: { a: 'b' } }));
   assert.ok(isCreatedJob({ id: 'x', status: 'PENDING' }));
   assert.ok(!isCreatedJob({ jobId: 'x', status: 'PENDING' }));
+});
+test('only queued and processing jobs count as active', () => {
+  assert.deepEqual(
+    ['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'].map((status) => isActive({ status })),
+    [true, true, false, false],
+  );
+});
+
+test('dates the API sends are shown; anything else is left blank', () => {
+  assert.notEqual(formatDate('2026-12-19T09:30:00Z'), '');
+  assert.equal(formatDate('not a date'), '');
 });

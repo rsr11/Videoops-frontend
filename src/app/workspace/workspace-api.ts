@@ -10,6 +10,7 @@ import {
   type CreatedJob,
   type DownloadLink,
   type JobPage,
+  type JobStatus,
   type UploadTicket,
   type Usage,
   type VideoPreset,
@@ -35,8 +36,10 @@ export class WorkspaceApi {
   usage(): Promise<Usage> {
     return this.request('GET', 'usage', undefined, isUsage);
   }
-  jobs(page = 0, size = 10): Promise<JobPage> {
-    return this.request('GET', `jobs?page=${page}&size=${size}`, undefined, isJobPage);
+  // Newest first. status filters by one JobStatus; omit it for all jobs.
+  jobs(page = 0, size = 10, status?: JobStatus): Promise<JobPage> {
+    const filter = status ? `&status=${status}` : '';
+    return this.request('GET', `jobs?page=${page}&size=${size}${filter}`, undefined, isJobPage);
   }
   downloadLink(jobId: string): Promise<DownloadLink> {
     return this.request(

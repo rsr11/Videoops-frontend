@@ -1,0 +1,118 @@
+:host {
+  display: block;
+}
+/* Inside a card with no heading (history page), the first row needs no top rule. */
+:host(.flush) .jobs li:first-child {
+  border-top: none;
+}
+.problem {
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fcf0d6;
+}
+.jobs {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.jobs li {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.4vw, 20px);
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.format {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #d5ff86;
+  font-size: 22px;
+}
+.ratio {
+  border: 2.2px solid var(--ink);
+  border-radius: 4px;
+  width: 20px;
+  height: 20px;
+}
+.ratio[data-preset='VERTICAL'] {
+  width: 15px;
+  height: 25px;
+}
+.ratio[data-preset='LANDSCAPE'] {
+  width: 27px;
+  height: 16px;
+}
+.job {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.job strong,
+.empty strong {
+  font-size: clamp(18px, 1.5vw, 22px);
+  font-weight: 770;
+  letter-spacing: -0.05em;
+}
+.meta {
+  font-size: 14px;
+  color: #535351;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 650;
+  background: #edece7;
+  white-space: nowrap;
+}
+.status[data-status='COMPLETED'] {
+  background: #d5ff86;
+}
+.status[data-status='FAILED'] {
+  background: #fbe3e1;
+  color: #ad2722;
+}
+.download {
+  font-size: 16px;
+  min-height: 44px;
+  padding: 0.55em 1.2em;
+}
+.download:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: clamp(20px, 4vw, 48px) 0;
+  text-align: center;
+}
+.empty .format {
+  margin-bottom: 8px;
+}
+@media (max-width: 730px) {
+  .jobs li {
+    flex-wrap: wrap;
+  }
+  .job {
+    flex-basis: calc(100% - 72px);
+  }
+  .status {
+    margin-left: 72px;
+  }
+  .download {
+    margin-left: auto;
+  }
+}

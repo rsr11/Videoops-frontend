@@ -1,0 +1,54 @@
+@if (problem()) {
+  <p class="problem" role="alert">{{ problem() }}</p>
+}
+@if (jobs().length) {
+  <ul class="jobs">
+    @for (job of jobs(); track job.jobId) {
+      <li>
+        <span class="format" aria-hidden="true">
+          <span class="ratio" [attr.data-preset]="job.preset"></span>
+        </span>
+        <div class="job">
+          <strong>{{ presetLabel(job.preset) }}</strong>
+          <span class="meta">
+            {{ formatDate(job.createdAt) }} · {{ formatBytes(job.sourceSizeBytes) }}
+          </span>
+          @if (detailed()) {
+            <span class="meta">
+              Updated {{ formatDate(job.updatedAt) }}
+              @if (job.outputSizeBytes) {
+                · Output&nbsp;{{ formatBytes(job.outputSizeBytes) }}
+              }
+              @if (job.processingAttempts > 1) {
+                · {{ job.processingAttempts }} attempts
+              }
+            </span>
+          }
+        </div>
+        <span class="status" [attr.data-status]="job.status">
+          @if (job.status === 'COMPLETED') {
+            <vo-icon name="check" />
+          }
+          {{ statusLabel(job.status) }}
+        </span>
+        @if (job.outputReady) {
+          <button
+            class="pill lime download"
+            (click)="download(job)"
+            [disabled]="!!downloading()"
+            [attr.aria-label]="'Download ' + presetLabel(job.preset) + ' video'"
+          >
+            {{ downloading() === job.jobId ? 'Preparing…' : 'Download' }}
+            <vo-icon name="download" />
+          </button>
+        }
+      </li>
+    }
+  </ul>
+} @else {
+  <div class="empty">
+    <span class="format" aria-hidden="true"><vo-icon name="upload" /></span>
+    <strong>{{ empty() }}</strong>
+    <span class="meta">Your exports will show up here.</span>
+  </div>
+}

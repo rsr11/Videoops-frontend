@@ -65,6 +65,15 @@ const statuses: Record<JobStatus, string> = {
 export const presetLabel = (preset: string) => presets[preset as VideoPreset] ?? preset;
 export const statusLabel = (status: string) => statuses[status as JobStatus] ?? status;
 
+export const isActive = (job: { status: string }) =>
+  job.status === 'PENDING' || job.status === 'PROCESSING';
+
+const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+export function formatDate(value: string) {
+  const parsed = new Date(value);
+  return isNaN(parsed.getTime()) ? '' : dates.format(parsed);
+}
+
 export function formatBytes(bytes: number | null | undefined) {
   if (bytes == null || !(bytes >= 0)) return '—';
   if (bytes < 1024) return bytes + '\u00a0B';

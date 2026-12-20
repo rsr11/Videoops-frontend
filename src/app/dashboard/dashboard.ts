@@ -1,13 +1,14 @@
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Icon } from '../icons';
-import { Session } from '../auth/session';
+import { JobList } from './job-list';
+import { autoRefresh } from '../workspace/auto-refresh';
 import { StorageError, WorkspaceApi, WorkspaceError } from '../workspace/workspace-api';
 import {
   checkVideo,
   formatBytes,
+  isActive,
   presetLabel,
-  statusLabel,
   type Job,
   type Usage,
   type VideoPreset,
@@ -15,7 +16,7 @@ import {
 
 function problem(error: unknown) {
   const status = error instanceof WorkspaceError ? error.status : 0;
-  if (status === 401) return ''; // Session ended; the redirect below handles it.
+  if (status === 401) return ''; // Session ended; the layout redirects.
   if (status === 429) return 'Too many requests. Wait a minute, then refresh.';
   return 'Could not load your workspace. Check that the API is running, then refresh.';
 }
@@ -43,21 +44,19 @@ function uploadProblem(error: unknown, phase: Phase) {
 
 @Component({
   selector: 'vo-dashboard',
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, JobList],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
   host: { '(window:beforeunload)': 'leaving($event)' },
 })
 export class Dashboard {
-  readonly session = inject(Session);
   private readonly api = inject(WorkspaceApi);
-  private readonly router = inject(Router);
 
   readonly usage = signal<Usage | null>(null);
   readonly jobs = signal<Job[] | null>(null);
   readonly loading = signal(false);
   readonly problem = signal('');
-  readonly downloading = signal('');
+  private inFlight = false;
 
   // New export: pick an MP4, choose a format, upload straight to S3, start the job.
   readonly presets: VideoPreset[] = ['VERTICAL', 'SQUARE', 'LANDSCAPE'];
@@ -72,12 +71,7 @@ export class Dashboard {
   private uploadAbort?: AbortController;
 
   readonly presetLabel = presetLabel;
-  readonly statusLabel = statusLabel;
   readonly formatBytes = formatBytes;
-  private readonly dates = new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
 
   readonly meters = computed(() => {
     const u = this.usage();
@@ -97,43 +91,28 @@ export class Dashboard {
   });
 
   constructor() {
-    // Leave when the session ends: sign-out here or in another tab, or expiry.
-    effect(() => {
-      if (!this.session.user()) void this.router.navigateByUrl('/');
-    });
     // Leaving the dashboard (e.g. session ended) stops an upload in progress.
     inject(DestroyRef).onDestroy(() => this.uploadAbort?.abort());
+    // While a job is queued or processing, refresh quietly so it turns Ready on its own.
+    autoRefresh(
+      () => !!this.jobs()?.some(isActive),
+      () => this.load(true),
+    );
     void this.load();
   }
 
-  async load() {
-    if (this.loading()) return;
-    this.loading.set(true);
-    this.problem.set('');
+  // quiet: background refresh — no "Refreshing…" state on the button.
+  async load(quiet = false) {
+    if (this.inFlight) return;
+    this.inFlight = true;
+    if (!quiet) this.loading.set(true);
     const [usage, jobs] = await Promise.allSettled([this.api.usage(), this.api.jobs()]);
     if (usage.status === 'fulfilled') this.usage.set(usage.value);
     if (jobs.status === 'fulfilled') this.jobs.set(jobs.value.items);
     const failed = [usage, jobs].find((r) => r.status === 'rejected');
-    if (failed) this.problem.set(problem(failed.reason));
+    this.problem.set(failed ? problem(failed.reason) : '');
     this.loading.set(false);
-  }
-
-  async download(job: Job) {
-    if (this.downloading()) return;
-    this.downloading.set(job.jobId);
-    this.problem.set('');
-    try {
-      const link = await this.api.downloadLink(job.jobId);
-      // S3 sends the file as an attachment, so the page stays where it is.
-      location.assign(link.downloadUrl);
-    } catch (error) {
-      const status = error instanceof WorkspaceError ? error.status : 0;
-      if (status === 409)
-        this.problem.set('This video isn’t ready to download yet. Refresh to check again.');
-      else if (status !== 401) this.problem.set('Could not get the download link. Try again.');
-    } finally {
-      this.downloading.set('');
-    }
+    this.inFlight = false;
   }
 
   compose() {
@@ -183,14 +162,5 @@ export class Dashboard {
   // Closing or reloading the tab would cut the upload off; ask the browser to confirm.
   leaving(event: BeforeUnloadEvent) {
     if (this.phase() !== 'idle') event.preventDefault();
-  }
-
-  date(value: string) {
-    const parsed = new Date(value);
-    return isNaN(parsed.getTime()) ? '' : this.dates.format(parsed);
-  }
-
-  logout() {
-    void this.session.logout();
   }
 }

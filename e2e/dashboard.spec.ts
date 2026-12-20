@@ -119,8 +119,17 @@ async function setup(context: BrowserContext) {
       });
     }
     if (path === 'usage') return route.fulfill({ json: usage });
-    if (path === 'jobs')
-      return route.fulfill({ json: { items: state.jobs, page: 0, size: 10, hasNext: false } });
+    if (path === 'jobs') {
+      // Like OwnedJobQueryService.listJobs: optional status filter, page/size, hasNext.
+      const status = url.searchParams.get('status');
+      const page = Number(url.searchParams.get('page') ?? 0);
+      const size = Number(url.searchParams.get('size') ?? 10);
+      const all = state.jobs.filter((j) => !status || j.status === status);
+      const items = all.slice(page * size, page * size + size);
+      return route.fulfill({
+        json: { items, page, size, hasNext: all.length > (page + 1) * size },
+      });
+    }
     if (path === `jobs/${ready}/download-url`)
       return route.fulfill({
         json: {
@@ -388,4 +397,88 @@ test('upload limit and cancel are explained', async ({ page, context }) => {
   await expect(composer(page).getByRole('alert')).toContainText('Upload cancelled');
   await expect(composer(page).getByRole('button', { name: 'Upload and convert' })).toBeEnabled();
   expect(state.created).toHaveLength(0);
+});
+const jobsCalls = (state: { workspaceCalls: { url: string }[] }) =>
+  state.workspaceCalls.filter((c) => c.url.startsWith('/api/v1/workspace/jobs?')).map((c) => c.url);
+const history = (page: Page) => page.getByRole('region', { name: 'Job history' });
+
+test('job history: status tabs and pages live in the URL', async ({ page, context }) => {
+  const state = await setup(context);
+  const id = (n: number) => `a5b92b13-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  state.jobs = Array.from({ length: 25 }, (_, n) =>
+    job(
+      id(n + 10),
+      n % 5 === 0 ? 'VERTICAL' : 'SQUARE',
+      n % 5 === 0 ? 'COMPLETED' : 'FAILED',
+      n % 5 === 0,
+    ),
+  );
+  await openDashboard(page);
+  await page
+    .getByRole('navigation', { name: 'Workspace' })
+    .getByRole('link', { name: 'Jobs' })
+    .click();
+  await expect(page).toHaveURL(/\/dashboard\/jobs$/);
+  await expect(page).toHaveTitle('Jobs — VideoOps');
+  await expect(page.getByRole('link', { name: 'Jobs' })).toHaveAttribute('aria-current', 'page');
+  await expect(history(page).getByRole('listitem')).toHaveCount(20);
+
+  await page.getByRole('link', { name: 'Older' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/jobs\?page=2$/);
+  await expect(history(page).getByRole('listitem')).toHaveCount(5);
+  await expect(page.getByRole('link', { name: 'Older' })).toHaveCount(0);
+  await expect(page.getByText('Page 2')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Ready', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\/jobs\?status=COMPLETED$/);
+  await expect(history(page).getByRole('listitem')).toHaveCount(5);
+  await expect(history(page).getByText('Failed')).toHaveCount(0);
+  await expect(
+    history(page)
+      .getByText(/Updated .* · Output\s2\.0\sMB/)
+      .first(),
+  ).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\?page=2$/);
+  expect(jobsCalls(state)).toEqual([
+    '/api/v1/workspace/jobs?page=0&size=10',
+    '/api/v1/workspace/jobs?page=0&size=20',
+    '/api/v1/workspace/jobs?page=1&size=20',
+    '/api/v1/workspace/jobs?page=0&size=20&status=COMPLETED',
+    '/api/v1/workspace/jobs?page=1&size=20',
+  ]);
+});
+
+test('active jobs refresh on their own, then polling stops', async ({ page, context }) => {
+  const state = await setup(context);
+  await page.clock.install();
+  await openDashboard(page);
+  await expect(jobs(page).getByRole('listitem').nth(1)).toContainText('Processing');
+  const before = jobsCalls(state).length;
+
+  state.jobs = [state.jobs[0], job(running, 'SQUARE', 'COMPLETED', true)];
+  await page.clock.runFor(8500);
+  await expect(jobs(page).getByRole('listitem').nth(1)).toContainText('Ready');
+  await expect(jobs(page).getByRole('button', { name: /Download/ })).toHaveCount(2);
+  expect(jobsCalls(state).length).toBe(before + 1);
+  await expect(page.getByRole('button', { name: 'Refresh' })).toHaveText('Refresh');
+
+  // Nothing is queued or processing any more, so no further requests.
+  await page.clock.runFor(60_000);
+  expect(jobsCalls(state).length).toBe(before + 1);
+});
+
+test('overview links to the full history', async ({ page, context }) => {
+  await setup(context);
+  await openDashboard(page);
+  await expect(page.getByRole('link', { name: 'Overview' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.getByRole('link', { name: 'View all' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/jobs$/);
+  await expect(history(page).getByRole('listitem')).toHaveCount(2);
+  await page.getByRole('link', { name: 'Overview' }).click();
+  await expect(heading(page)).toBeVisible();
 });

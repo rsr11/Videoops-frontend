@@ -1,0 +1,52 @@
+<main class="wrap">
+  <div class="title">
+    <h1>Your <em class="stroke">jobs.</em></h1>
+    <p class="lede">Every export, newest first.</p>
+  </div>
+  <nav class="filters" aria-label="Filter by status">
+    @for (tab of tabs; track tab.label) {
+      <a
+        routerLink="/dashboard/jobs"
+        [queryParams]="params(tab.status)"
+        [class.on]="tab.status === status()"
+        [attr.aria-current]="tab.status === status() ? 'page' : null"
+        >{{ tab.label }}</a
+      >
+    }
+  </nav>
+  <section class="recent" aria-labelledby="history-title">
+    <h2 id="history-title" class="visually-hidden">Job history</h2>
+    @if (problem()) {
+      <p class="problem" role="alert">
+        {{ problem() }}
+        <button class="text-button" (click)="retry()">Try again</button>
+      </p>
+    }
+    @if (jobs(); as list) {
+      <vo-job-list class="flush" [jobs]="list" [detailed]="true" [empty]="empty()" />
+    } @else if (loading()) {
+      <p class="muted">Loading…</p>
+    }
+    @if (page() > 1 || hasNext()) {
+      <nav class="pager" aria-label="Pages">
+        @if (page() > 1) {
+          <a
+            class="pill dark"
+            routerLink="/dashboard/jobs"
+            [queryParams]="params(status(), page() - 1)"
+            >Newer</a
+          >
+        }
+        <span class="meta">Page {{ page() }}</span>
+        @if (hasNext()) {
+          <a
+            class="pill dark"
+            routerLink="/dashboard/jobs"
+            [queryParams]="params(status(), page() + 1)"
+            >Older</a
+          >
+        }
+      </nav>
+    }
+  </section>
+</main>

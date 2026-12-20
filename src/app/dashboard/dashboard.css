@@ -1,29 +1,4 @@
 /* Builds on the landing page's global theme: --paper, --ink, --lime, .pill, em, .stroke. */
-.bar {
-  border-bottom: 1px solid var(--line);
-}
-.who {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.email {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 16px;
-  font-weight: 560;
-}
-.signout {
-  min-height: 44px;
-  margin-left: clamp(8px, 1.6vw, 22px);
-  font-weight: 620;
-}
-.signout:hover:not(:disabled) {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -300,17 +275,11 @@ h2 {
 .recent {
   border: 1px solid var(--line);
 }
-.jobs {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.jobs li {
+.section-head {
   display: flex;
-  align-items: center;
-  gap: clamp(12px, 1.4vw, 20px);
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 .format {
   display: inline-grid;
@@ -342,8 +311,7 @@ h2 {
   flex: 1;
   min-width: 0;
 }
-.job strong,
-.empty strong {
+.job strong {
   font-size: clamp(18px, 1.5vw, 22px);
   font-weight: 770;
   letter-spacing: -0.05em;
@@ -352,39 +320,6 @@ h2 {
   font-size: 14px;
   color: #535351;
 }
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
-  border-radius: 100px;
-  font-size: 14px;
-  font-weight: 650;
-  background: #edece7;
-  white-space: nowrap;
-}
-.status[data-status='COMPLETED'] {
-  background: #d5ff86;
-}
-.status[data-status='FAILED'] {
-  background: #fbe3e1;
-  color: #ad2722;
-}
-.download {
-  font-size: 16px;
-  min-height: 44px;
-  padding: 0.55em 1.2em;
-}
-.empty {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: clamp(20px, 4vw, 48px) 0;
-  text-align: center;
-}
-.empty .format {
-  margin-bottom: 8px;
-}
 
 @media (max-width: 1080px) {
   .grid {
@@ -392,9 +327,6 @@ h2 {
   }
 }
 @media (max-width: 730px) {
-  .email {
-    display: none;
-  }
   .title {
     flex-direction: column;
     align-items: flex-start;
@@ -418,17 +350,5 @@ h2 {
   .composer-foot .pill {
     width: 100%;
     justify-content: center;
-  }
-  .jobs li {
-    flex-wrap: wrap;
-  }
-  .job {
-    flex-basis: calc(100% - 72px);
-  }
-  .status {
-    margin-left: 72px;
-  }
-  .download {
-    margin-left: auto;
   }
 }
