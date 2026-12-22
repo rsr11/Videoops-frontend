@@ -281,6 +281,43 @@ test('account panel links to the dashboard; sign-out in another tab closes it', 
   await expect(page.locator('header .account')).toHaveText('Sign in');
 });
 
+test('start converting signs in and goes straight to the dashboard', async ({ page, context }) => {
+  await setup(context);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start converting for free' }).first().click();
+  await google(page).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(heading(page)).toBeVisible();
+});
+
+test('closing sign-in and then using the header keeps the account panel', async ({
+  page,
+  context,
+}) => {
+  await setup(context);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Get started' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await google(page).click();
+  await expect(page.getByRole('link', { name: 'Open dashboard' })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('workspace pages share the site footer; Privacy links back to the dashboard', async ({
+  page,
+  context,
+}) => {
+  await setup(context);
+  await page.goto('/?next=dashboard');
+  await google(page).click();
+  await expect(heading(page)).toBeVisible();
+  await page.locator('vo-site-footer').getByRole('link', { name: 'Privacy' }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await page.getByRole('link', { name: 'Open dashboard' }).click();
+  await expect(heading(page)).toBeVisible();
+});
+
 async function openDashboard(page: Page) {
   await page.goto('/?next=dashboard');
   await google(page).click();

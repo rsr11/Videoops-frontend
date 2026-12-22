@@ -1,4 +1,14 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../icons';
 import { JobList } from './job-list';
@@ -52,6 +62,8 @@ function uploadProblem(error: unknown, phase: Phase) {
 })
 export class Dashboard {
   private readonly api = inject(WorkspaceApi);
+  private readonly injector = inject(Injector);
+  private readonly composer = viewChild<ElementRef<HTMLElement>>('composer');
 
   readonly usage = signal<Usage | null>(null);
   readonly jobs = signal<Job[] | null>(null);
@@ -126,6 +138,10 @@ export class Dashboard {
     this.notice.set('');
     this.uploadIssue.set('');
     this.composing.set(true);
+    // On phones the button floats, so the form can open above the visible part of the page.
+    afterNextRender(() => this.composer()?.nativeElement.scrollIntoView({ block: 'nearest' }), {
+      injector: this.injector,
+    });
   }
 
   choose(file?: File) {

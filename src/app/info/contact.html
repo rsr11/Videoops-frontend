@@ -1,0 +1,31 @@
+<div class="title">
+  <h1>Get in <em class="stroke">touch.</em></h1>
+  <p class="lede">Questions, problems or feedback: email is the quickest way to reach us.</p>
+</div>
+<section class="card dark address-card" aria-labelledby="email-title">
+  <h2 id="email-title"><img src="mark.svg" alt="" />Email</h2>
+  <a class="address" [href]="general">{{ email }}</a>
+  <div class="address-actions">
+    <a class="pill lime" [href]="general">Write an email</a>
+    <button class="pill outline" (click)="copy()">
+      {{ copied() ? 'Copied' : 'Copy address' }}
+    </button>
+  </div>
+  <p class="visually-hidden" role="status">{{ copied() ? 'Email address copied' : '' }}</p>
+</section>
+<ul class="topics">
+  @for (topic of topics; track topic.title) {
+    <li class="card">
+      <h2>{{ topic.title }}</h2>
+      <p>{{ topic.text }}</p>
+      <a class="text-button" [href]="topic.href" [attr.aria-label]="'Email us: ' + topic.title"
+        >Email us</a
+      >
+    </li>
+  }
+</ul>
+<p class="safety">
+  Never send your password, sign-in codes or bank details. We’ll never ask for them. Please don’t
+  attach your video files either: a file name and time are enough for us to find a job. See how we
+  handle your data in our <a routerLink="/privacy">Privacy policy</a>.
+</p>

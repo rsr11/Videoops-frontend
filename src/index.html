@@ -11,6 +11,13 @@
     <base href="/" />
     <title>VideoOps — One video. Every format.</title>
     <link rel="icon" href="mark.svg" />
+    <script>
+      // Apply a saved theme before the first paint (see src/app/theme.ts).
+      try {
+        const theme = localStorage.getItem('videoops.theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
   </head>
   <body>
     <vo-root></vo-root>

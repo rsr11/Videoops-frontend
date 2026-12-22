@@ -13,11 +13,43 @@
   font-display: swap;
 }
 :root {
-  --paper: #fcf9f5;
-  --ink: #0b0b0a;
+  /* Colours: light-dark(light theme, dark theme). The device decides which one applies,
+     unless the visitor picked a theme (data-theme, set by theme.ts). */
+  color-scheme: light dark;
+  --paper: light-dark(#fcf9f5, #131312);
+  --raised: light-dark(#fcf9f5, #1e1e1c);
+  --ink: light-dark(#0b0b0a, #f4f2ec);
+  --text: light-dark(#373736, #d2d0c9);
+  --muted: light-dark(#535351, #a8a69f);
+  --line: light-dark(#d3d0cc, #3a3936);
+  --fill: light-dark(#edece7, #2b2b28);
+  /* Lime is the same in both themes, so text on it is always dark. */
   --lime: #bbfa42;
-  --line: #d3d0cc;
+  --on-lime: #0b0b0a;
+  --tint: light-dark(#d5ff86, #2e3c14);
+  --on-tint: light-dark(#0b0b0a, #d5ff86);
+  --selected: light-dark(#f4ffe0, #232d12);
+  --notice: light-dark(#fcf0d6, #382d14);
+  --danger: light-dark(#ad2722, #ff9088);
+  --danger-tint: light-dark(#fbe3e1, #41201d);
+  --danger-fill: #ad2722;
+  /* The dark "Studio" panels stay dark in both themes. */
+  --panel: light-dark(#202021, #1e1e1c);
+  --panel-line: #3a3a3b;
+  --panel-muted: #b9b8b4;
   --space: clamp(78px, 8vw, 150px);
+  /* Spacing scale: use these instead of one-off values. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --s9: 96px;
+  /* Side margin of every page; the content is at most 1320px wide. */
+  --gutter: clamp(20px, 5vw, 72px);
   background: var(--paper);
   color: var(--ink);
   font:
@@ -26,7 +58,13 @@
     sans-serif;
   letter-spacing: -0.035em;
   scroll-behavior: smooth;
-  scroll-padding-top: 20px;
+  scroll-padding-top: 96px;
+}
+[data-theme='light'] {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -68,7 +106,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #3776ba;
+  outline: 3px solid light-dark(#3776ba, #7db4ee);
   outline-offset: 4px;
 }
 .skip {
@@ -76,7 +114,7 @@ summary:focus-visible {
   z-index: 10;
   top: -80px;
   padding: 10px;
-  background: white;
+  background: var(--raised);
 }
 .skip:focus {
   top: 4px;
@@ -86,7 +124,7 @@ summary:focus-visible {
   display: none;
 }
 .wrap {
-  width: min(92%, 1460px);
+  width: min(100% - 2 * var(--gutter), 1320px);
   margin-inline: auto;
 }
 header,
@@ -108,17 +146,39 @@ footer,
   justify-content: space-between;
 }
 header {
-  height: 78px;
-  font-size: clamp(16px, 1.31vw, 21px);
+  height: 72px;
+  font-size: clamp(15px, 1.1vw, 17px);
   font-weight: 620;
-  position: relative;
+  /* Stays at the top while scrolling. The two shadows paint the side margins, so the page
+     doesn't show through beside it. */
+  --reach: min(50vw, 1300px);
+  position: sticky;
+  top: 0;
   z-index: 3;
+  background: var(--paper);
+  box-shadow:
+    calc(-1 * var(--reach)) 0 var(--paper),
+    var(--reach) 0 var(--paper);
+}
+/* Landing page: a line appears under the header once the page is scrolled. */
+@supports (animation-timeline: scroll()) {
+  .landing {
+    border-bottom: 1px solid transparent;
+    animation: header-line linear both;
+    animation-timeline: scroll();
+    animation-range: 0 60px;
+  }
+}
+@keyframes header-line {
+  to {
+    border-bottom-color: var(--line);
+  }
 }
 .brand {
   gap: 0.34em;
   font-weight: 830;
   letter-spacing: -0.065em;
-  font-size: clamp(25px, 2.1vw, 35px);
+  font-size: clamp(22px, 1.7vw, 28px);
 }
 .brand img {
   width: 1.28em;
@@ -130,7 +190,7 @@ nav {
   gap: 3vw;
 }
 nav a:hover,
-footer button:hover,
+footer a:hover,
 .header-actions button:not(.pill):hover {
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -162,12 +222,12 @@ footer button:hover,
   font-size: 1.12em;
 }
 .dark {
-  color: white;
+  color: var(--paper);
   background: var(--ink);
 }
 .lime {
   background: var(--lime);
-  color: var(--ink);
+  color: var(--on-lime);
 }
 header .pill {
   font-size: inherit;
@@ -223,7 +283,7 @@ em {
 .hero p {
   font-size: clamp(20px, 2vw, 31px);
   letter-spacing: -0.04em;
-  color: #373736;
+  color: var(--text);
   font-weight: 470;
   margin: clamp(22px, 2.25vw, 42px) auto clamp(20px, 1.8vw, 35px);
 }
@@ -261,7 +321,8 @@ ol li {
   display: inline-grid;
   place-items: center;
   font-size: clamp(32px, 3.5vw, 60px);
-  background: #d5ff86;
+  color: var(--on-tint);
+  background: var(--tint);
   width: 2.2em;
   height: 2.2em;
   border-radius: 50%;
@@ -273,7 +334,7 @@ ol li:not(:last-child):after {
   left: 77%;
   width: 46%;
   top: clamp(35px, 3.8vw, 66px);
-  border-top: 2px dashed #bcbab7;
+  border-top: 2px dashed light-dark(#bcbab7, #57564f);
 }
 ol li:not(:last-child):before {
   content: '';
@@ -282,7 +343,7 @@ ol li:not(:last-child):before {
   height: 10px;
   left: calc(123% - 12px);
   top: calc(clamp(35px, 3.8vw, 66px) - 5px);
-  border: solid #bcbab7;
+  border: solid light-dark(#bcbab7, #57564f);
   border-width: 2px 2px 0 0;
   transform: rotate(45deg);
 }
@@ -328,7 +389,7 @@ article p,
 }
 .studio-card {
   padding: 3.6%;
-  background: #202021;
+  background: var(--panel);
   color: white;
   border-radius: clamp(16px, 2vw, 34px);
   min-width: 0;
@@ -376,7 +437,7 @@ article p,
 }
 .studio-buttons button[aria-pressed='true'],
 .local-buttons button[aria-pressed='true'] {
-  color: black;
+  color: var(--on-lime);
   background: var(--lime);
   border-color: var(--lime);
   font-weight: 680;
@@ -447,17 +508,22 @@ details[open] summary:after {
 }
 .faq p {
   margin: -0.27em 0 1.3em;
-  max-width: 93%;
+  max-width: 62ch;
 }
 .end {
+  color: var(--on-lime);
   background: var(--lime);
   padding: 5vw 16px;
 }
 .end h2 {
   margin-bottom: 0.4em;
 }
+.end .pill {
+  color: white;
+  background: var(--on-lime);
+}
 footer {
-  padding-block: 34px;
+  padding-block: var(--s6) calc(var(--s6) + env(safe-area-inset-bottom));
   gap: 4vw;
   font-weight: 510;
 }
@@ -472,7 +538,8 @@ footer small {
 }
 dialog {
   width: min(92%, 600px);
-  background: var(--paper);
+  color: var(--ink);
+  background: var(--raised);
   border: none;
   border-radius: 22px;
   padding: clamp(18px, 4vw, 32px);
@@ -494,7 +561,7 @@ dialog::backdrop {
   min-width: 44px;
   min-height: 44px;
   border-radius: 50%;
-  background: #edece7;
+  background: var(--fill);
 }
 dialog p {
   margin: 16px 0;
@@ -504,7 +571,7 @@ dialog p a {
   text-decoration: underline;
 }
 dialog [role='alert'] {
-  color: #ad2722;
+  color: var(--danger);
 }
 dialog .pill {
   font-size: 17px;
@@ -534,7 +601,7 @@ dialog .pill {
 }
 @media (min-width: 951px) and (min-aspect-ratio: 3/2) {
   header {
-    height: clamp(60px, 8vh, 78px);
+    height: clamp(60px, 8vh, 72px);
   }
   .hero {
     padding-top: clamp(16px, 3vh, 44px);
@@ -580,14 +647,14 @@ dialog .pill {
     display: block;
   }
   header {
-    height: 61px;
+    height: 64px;
     border-bottom: 1px solid var(--line);
   }
   .brand {
     font-size: 23px;
   }
   .header-actions {
-    gap: 15px;
+    gap: 6px;
   }
   .header-actions button {
     min-height: 44px;
@@ -609,7 +676,7 @@ dialog .pill {
     right: 0;
     top: 100%;
     transform: none;
-    background: var(--paper);
+    background: var(--raised);
     width: min(300px, 100%);
     padding: 10px 20px;
     box-shadow: 0 12px 32px #10101423;
@@ -687,7 +754,7 @@ dialog .pill {
     top: calc(50% + 28px);
     height: calc(100% - 34px);
     border-top: none;
-    border-left: 2px dotted #bbb;
+    border-left: 2px dotted light-dark(#bbb, #57564f);
   }
   .studio,
   .faq {
@@ -774,7 +841,9 @@ dialog .pill {
   footer div {
     gap: 30px;
   }
-  footer button {
+  footer div a {
+    display: inline-flex;
+    align-items: center;
     min-height: 44px;
   }
 }
@@ -807,12 +876,13 @@ dialog .pill {
 }
 .profile span:last-child {
   font-size: 14px;
-  color: #535351;
+  color: var(--muted);
 }
 .initial {
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
+  color: var(--on-lime);
   background: var(--lime);
   width: 30px;
   height: 30px;
@@ -841,7 +911,7 @@ dialog .pill {
   text-underline-offset: 4px;
 }
 .session-notice {
-  background: #fcf0d6;
+  background: var(--notice);
   flex-wrap: wrap;
   text-align: center;
   border-radius: 14px;
@@ -856,10 +926,61 @@ button:disabled {
   cursor: wait;
 }
 @media (max-width: 420px) {
+  header .brand {
+    font-size: 21px;
+  }
+  header .pill {
+    font-size: 14px;
+    padding: 0.6em 1em;
+  }
   header .account .initial {
     display: none;
   }
   header .account {
     font-size: 14px;
+  }
+}
+
+/* Placeholder rows while data loads. */
+.skeleton {
+  --from: light-dark(#ecebe6, #282825);
+  --to: light-dark(#f6f5f1, #33332f);
+  display: grid;
+  gap: var(--s4);
+}
+.usage .skeleton,
+.card.dark .skeleton {
+  --from: #2f2f30;
+  --to: #3a3a3b;
+}
+.skeleton span {
+  height: 18px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--from) 25%, var(--to) 50%, var(--from) 75%) 0 0 / 200%
+    100%;
+  animation: shimmer 1.4s infinite linear;
+}
+.skeleton span:nth-child(2) {
+  width: 80%;
+}
+.skeleton span:nth-child(3) {
+  width: 60%;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton span {
+    animation: none;
+  }
+}
+@media (max-width: 350px) {
+  header .brand {
+    font-size: 19px;
+  }
+  header .pill {
+    font-size: 13px;
   }
 }

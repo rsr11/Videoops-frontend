@@ -1,11 +1,13 @@
 import { Component, effect, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Session } from '../auth/session';
+import { SiteFooter } from '../site-footer';
+import { ThemeToggle } from '../theme';
 
 // Signed-in shell: header, Overview/Jobs navigation and the active page.
 @Component({
   selector: 'vo-workspace',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, SiteFooter, ThemeToggle],
   templateUrl: './layout.html',
   styleUrl: './layout.css',
 })

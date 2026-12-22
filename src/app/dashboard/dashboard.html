@@ -6,7 +6,9 @@
     </div>
     <div class="actions">
       @if (!composing()) {
-        <button class="pill lime" (click)="compose()">New video <vo-icon name="upload" /></button>
+        <button class="pill lime new" (click)="compose()">
+          New video <vo-icon name="upload" />
+        </button>
       }
       <button class="pill dark refresh" (click)="load()" [disabled]="loading()">
         {{ loading() ? 'Refreshing…' : 'Refresh' }}
@@ -20,7 +22,7 @@
     <p class="notice" role="status"><vo-icon name="check" /> {{ notice() }}</p>
   }
   @if (composing()) {
-    <section class="composer" aria-labelledby="new-title">
+    <section #composer class="composer" aria-labelledby="new-title">
       <div class="composer-head">
         <h2 id="new-title">New export</h2>
         <button
@@ -131,7 +133,9 @@
         </dl>
         <p class="note">Daily limits reset at midnight UTC.</p>
       } @else if (loading()) {
-        <p class="muted">Loading…</p>
+        <div class="skeleton" role="status" aria-label="Loading">
+          <span></span><span></span><span></span>
+        </div>
       } @else {
         <p class="muted">Usage isn’t available right now.</p>
       }
@@ -144,10 +148,17 @@
       @if (jobs(); as list) {
         <vo-job-list [jobs]="list" (deleted)="removed($event)" />
       } @else if (loading()) {
-        <p class="muted">Loading…</p>
+        <div class="skeleton" role="status" aria-label="Loading">
+          <span></span><span></span><span></span>
+        </div>
       } @else {
         <p class="muted">Jobs aren’t available right now.</p>
       }
     </section>
   </div>
+  @if (!composing()) {
+    <button class="pill lime floating" (click)="compose()">
+      New video <vo-icon name="upload" />
+    </button>
+  }
 </main>

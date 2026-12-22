@@ -9,7 +9,7 @@
   margin-bottom: 12px;
   padding: 12px 16px;
   border-radius: 14px;
-  background: #fcf0d6;
+  background: var(--notice);
 }
 .jobs {
   list-style: none;
@@ -20,7 +20,7 @@
   display: flex;
   align-items: center;
   gap: clamp(12px, 1.4vw, 20px);
-  padding: 16px 0;
+  padding: 20px 0;
   border-top: 1px solid var(--line);
 }
 .format {
@@ -30,11 +30,12 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: #d5ff86;
+  color: var(--on-tint);
+  background: var(--tint);
   font-size: 22px;
 }
 .ratio {
-  border: 2.2px solid var(--ink);
+  border: 2.2px solid;
   border-radius: 4px;
   width: 20px;
   height: 20px;
@@ -66,7 +67,7 @@
 }
 .meta {
   font-size: 14px;
-  color: #535351;
+  color: var(--muted);
 }
 .actions {
   display: flex;
@@ -81,15 +82,16 @@
   border-radius: 100px;
   font-size: 14px;
   font-weight: 650;
-  background: #edece7;
+  background: var(--fill);
   white-space: nowrap;
 }
 .status[data-status='COMPLETED'] {
-  background: #d5ff86;
+  color: var(--on-tint);
+  background: var(--tint);
 }
 .status[data-status='FAILED'] {
-  background: #fbe3e1;
-  color: #ad2722;
+  background: var(--danger-tint);
+  color: var(--danger);
 }
 .download {
   font-size: 16px;
@@ -107,12 +109,12 @@
   padding: 0 4px;
   font-size: 15px;
   font-weight: 620;
-  color: #535351;
+  color: var(--muted);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 .delete:hover:not(:disabled) {
-  color: #ad2722;
+  color: var(--danger);
 }
 .delete:disabled {
   opacity: 0.55;
@@ -138,6 +140,7 @@
   /* Phones: status and Delete on the left, Download on the right, under the title. */
   .actions {
     flex-basis: 100%;
+    flex-wrap: wrap;
   }
   .delete {
     order: 2;

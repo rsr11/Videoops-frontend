@@ -69,6 +69,9 @@ interface IdentityServices {
       height: 52px;
       border: 0;
       vertical-align: middle;
+      /* The button's page is light; without this, browsers put a white box behind it
+         in the dark theme. */
+      color-scheme: light;
     }
     iframe[hidden] {
       display: block;

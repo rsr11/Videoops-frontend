@@ -42,7 +42,9 @@
       } @else if (usageFailed()) {
         <p class="muted">Limits aren’t available right now.</p>
       } @else {
-        <p class="muted">Loading…</p>
+        <div class="skeleton" role="status" aria-label="Loading">
+          <span></span><span></span><span></span>
+        </div>
       }
     </section>
     <section class="card sessions" aria-labelledby="sessions-title">

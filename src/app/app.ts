@@ -15,12 +15,14 @@ import { GoogleButton } from './auth/google-button';
 import { Demo } from './demo';
 import { Icon } from './icons';
 import { centerCrop, formats, type Format } from './formats';
+import { SiteFooter } from './site-footer';
+import { ThemeToggle } from './theme';
 
-type Panel = 'Sign in' | 'Preview your video' | 'Privacy' | 'Terms' | 'Contact';
+type Panel = 'Sign in' | 'Preview your video';
 
 @Component({
   selector: 'vo-landing',
-  imports: [Demo, Icon, GoogleButton, RouterLink],
+  imports: [Demo, Icon, GoogleButton, RouterLink, SiteFooter, ThemeToggle],
   templateUrl: './app.html',
   host: { '(window:keydown.escape)': 'menu.set(false)' },
 })
@@ -30,18 +32,23 @@ export class App implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   // Set when the dashboard guard sent a signed-out visitor here (/?next=dashboard).
   private readonly next = inject(ActivatedRoute).snapshot.queryParamMap.get('next') === 'dashboard';
+  // Signing in from "Get started" / "Start converting" (or ?next=dashboard) goes on to the
+  // dashboard. The header's "Sign in" keeps the account panel, as before.
+  private toDashboard = this.next;
   constructor() {
     effect(() => {
       if (!this.session.user()) return;
       this.dialogActive.set(false);
-      if (this.next) void this.router.navigateByUrl('/dashboard');
+      if (this.toDashboard) void this.router.navigateByUrl('/dashboard');
     });
   }
   ngAfterViewInit() {
     if (this.next && !this.session.user()) this.open('Sign in');
   }
   start() {
-    this.open(this.session.user() || !this.session.onlineBuild ? 'Preview your video' : 'Sign in');
+    if (this.session.user() || !this.session.onlineBuild) return this.open('Preview your video');
+    this.open('Sign in');
+    this.toDashboard = true;
   }
   async logout() {
     if (this.session.busy()) return;
@@ -89,17 +96,28 @@ export class App implements AfterViewInit, OnDestroy {
       'Landscape (1280 × 720), square (720 × 720) and vertical (720 × 1280). The output is an MP4.',
     ],
     [
-      'Can I export multiple formats at once?',
-      'Choose one format per export. You can start another export for a different aspect ratio.',
+      'Is VideoOps free?',
+      'Yes. Sign in with Google and convert videos for free, within the daily and monthly limits shown on your Account page.',
+    ],
+    [
+      'What can I upload?',
+      'MP4 videos up to 100 MB each. You choose one format per export, and you can start another export for a different format.',
     ],
     [
       'Where do I download my video?',
-      'When processing finishes, use the download action on the completed job. This preview only shows the crop and doesn’t submit a job.',
+      'In your dashboard. When a job shows Ready, use its Download button. The preview on this page only shows the crop; it doesn’t upload anything.',
+    ],
+    [
+      'Who can see my videos?',
+      'Only you. Uploads and exports belong to your account, and download links stop working after 5 minutes.',
+    ],
+    [
+      'How do I delete my videos or my account?',
+      'Delete any finished job from your dashboard. This removes the converted video, and your original once no other format uses it. To delete your account, email us from the Contact page.',
     ],
   ];
-  readonly footerLinks = ['Privacy', 'Terms', 'Contact'] as const;
-
   open(panel: Panel = 'Preview your video', format = this.demo().selected()) {
+    this.toDashboard = this.next;
     this.demo().pause();
     this.menu.set(false);
     this.selected.set(format);

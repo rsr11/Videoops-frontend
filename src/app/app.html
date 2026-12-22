@@ -1,11 +1,12 @@
 <a href="#content" class="skip">Skip to content</a>
-<header id="top" class="wrap">
+<header class="wrap landing">
   <a class="brand" href="#top" (click)="menu.set(false)"><img src="mark.svg" alt="" />VideoOps</a>
   <nav id="nav" aria-label="Main" [class.open]="menu()" (click)="menu.set(false)">
     <a href="#how">How it works</a><a href="#formats">Formats</a>
     <a class="mobile" href="#studio">Studio</a><a class="mobile" href="#faq">FAQ</a>
   </nav>
   <div class="header-actions">
+    <vo-theme-toggle />
     <button class="account" (click)="open('Sign in')">
       @if (session.user(); as user) {
         <span class="initial">{{ user.email.charAt(0).toUpperCase() }}</span>Account
@@ -133,15 +134,7 @@
     </button>
   </section>
 </main>
-<footer class="wrap">
-  <a class="brand" href="#top"><img src="mark.svg" alt="" />VideoOps</a>
-  <div>
-    @for (link of footerLinks; track link) {
-      <button (click)="open(link)">{{ link }}</button>
-    }
-  </div>
-  <small>© 2026 VideoOps</small>
-</footer>
+<vo-site-footer />
 <dialog #dialog aria-labelledby="dialog-title" (close)="dialogActive.set(false); clear()">
   <div class="dialog-header">
     <h2 id="dialog-title">
@@ -231,30 +224,6 @@
         <p>You’re signed out.</p>
         <button class="pill dark" (click)="open('Sign in')">Sign in again</button>
       }
-    }
-    @case ('Privacy') {
-      <p>
-        Sign-in uses Google and a VideoOps session cookie. The preview reads the file in your
-        browser. It doesn’t upload it or store a copy. Closing the preview releases the local file
-        reference.
-      </p>
-    }
-    @case ('Terms') {
-      <p>
-        This is a local preview. Use footage you have permission to process. No files are submitted
-        for conversion.
-      </p>
-    }
-    @case ('Contact') {
-      <p>
-        For feedback on this build, open an issue in the
-        <a
-          href="https://github.com/rsr11/Videoops-backend/issues"
-          target="_blank"
-          rel="noopener noreferrer"
-          >VideoOps project</a
-        >. Keep personal files and credentials out of reports.
-      </p>
     }
   }
 </dialog>
