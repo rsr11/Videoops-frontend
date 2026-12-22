@@ -3,19 +3,19 @@
   margin-bottom: clamp(28px, 3.6vw, 56px);
 }
 h1 {
-  font-size: clamp(46px, 6vw, 92px);
+  font-size: clamp(40px, 4.4vw, 64px);
 }
 .lede {
   margin-top: 0.7em;
-  font-size: clamp(17px, 1.5vw, 23px);
-  color: #373736;
+  font-size: clamp(17px, 1.3vw, 20px);
+  color: var(--text);
   letter-spacing: -0.035em;
   max-width: 46ch;
 }
 .updated {
   margin-top: 14px;
   font-size: 15px;
-  color: #535351;
+  color: var(--muted);
 }
 /* Long pages: contents on the left (desktop), text on the right. */
 .doc {
@@ -29,7 +29,7 @@ h1 {
   position: sticky;
   left: auto;
   transform: none;
-  top: 24px;
+  top: 96px;
   display: grid;
   gap: 2px;
   padding: 18px 20px;
@@ -40,7 +40,7 @@ h1 {
   margin-bottom: 6px;
   font-size: 14px;
   font-weight: 700;
-  color: #535351;
+  color: var(--muted);
 }
 .toc a {
   padding: 5px 0;
@@ -55,7 +55,7 @@ h1 {
   padding-bottom: clamp(26px, 2.6vw, 38px);
   margin-bottom: clamp(26px, 2.6vw, 38px);
   border-bottom: 1px solid var(--line);
-  scroll-margin-top: 24px;
+  scroll-margin-top: 96px;
 }
 .body section:last-child {
   border-bottom: none;
@@ -76,7 +76,7 @@ h1 {
   font-size: 17px;
   line-height: 1.6;
   letter-spacing: normal;
-  color: #2b2b2a;
+  color: var(--text);
 }
 .body p + p,
 .body p + ul,
@@ -95,18 +95,13 @@ h1 {
   list-style: disc;
 }
 .body li::marker {
-  color: #8a8a87;
+  color: var(--muted);
 }
 .body a,
 .card a.address {
   text-decoration: underline;
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
-}
-.note {
-  padding: 16px 20px;
-  border-radius: 16px;
-  background: #d5ff86;
 }
 @media (max-width: 900px) {
   .doc {
@@ -118,7 +113,7 @@ h1 {
 }
 @media (max-width: 730px) {
   h1 {
-    font-size: clamp(40px, 11.5vw, 64px);
+    font-size: clamp(36px, 10vw, 52px);
     text-align: left;
   }
   /* The landing hero puts its accent word on its own centred line on phones. */

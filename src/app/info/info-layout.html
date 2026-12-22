@@ -1,6 +1,7 @@
 <header class="wrap bar">
   <a class="brand" routerLink="/"><img src="mark.svg" alt="" />VideoOps</a>
   <div class="header-actions">
+    <vo-theme-toggle />
     <a class="home" routerLink="/">Home</a>
     @if (session.user()) {
       <a class="pill dark" routerLink="/dashboard">Open dashboard</a>

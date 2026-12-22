@@ -15,7 +15,7 @@ vo-site-footer {
   text-underline-offset: 4px;
 }
 main {
-  padding-block: clamp(28px, 3.6vw, 56px) clamp(60px, 7vw, 110px);
+  padding-block: clamp(40px, 5vw, 72px) clamp(64px, 7vw, 112px);
 }
 @media (max-width: 730px) {
   .home {

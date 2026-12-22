@@ -15,6 +15,7 @@
       >
     </nav>
     <div class="who">
+      <vo-theme-toggle />
       <span class="initial">{{ user.email.charAt(0).toUpperCase() }}</span>
       <span class="email">{{ user.email }}</span>
       <button class="signout" (click)="logout()" [disabled]="session.busy()">Sign out</button>

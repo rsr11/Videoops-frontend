@@ -31,7 +31,9 @@
         (deleted)="removed($event)"
       />
     } @else if (loading()) {
-      <p class="muted">Loading…</p>
+      <div class="skeleton" role="status" aria-label="Loading">
+        <span></span><span></span><span></span>
+      </div>
     }
     @if (page() > 1 || hasNext()) {
       <nav class="pager" aria-label="Pages">

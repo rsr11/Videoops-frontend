@@ -27,7 +27,7 @@ vo-site-footer {
   font-weight: 620;
 }
 .tabs a:hover {
-  background: #edece7;
+  background: var(--fill);
   text-decoration: none;
 }
 .tabs a.on {
@@ -66,8 +66,10 @@ vo-site-footer {
   }
 }
 @media (max-width: 730px) {
-  /* Phones: brand and account on the first row, the tabs on their own row below. */
+  /* Phones: brand and account on the first row, the tabs on their own row below.
+     Scrolling hides the first row; the tabs stay. */
   .bar {
+    top: -64px;
     flex-wrap: wrap;
     height: auto;
     padding-block: 14px 10px;

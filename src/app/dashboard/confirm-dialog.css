@@ -20,7 +20,7 @@ dialog {
   border-color: var(--ink);
 }
 .danger {
-  background: #ad2722;
+  background: var(--danger-fill);
   color: white;
 }
 @media (max-width: 730px) {

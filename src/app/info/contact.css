@@ -16,8 +16,8 @@
   width: 1.15em;
 }
 .address-card {
-  background: #202021;
-  border-color: #202021;
+  background: var(--panel);
+  border-color: var(--panel);
   color: white;
 }
 .address {
@@ -64,7 +64,7 @@
   margin: 0;
   font-size: 16px;
   letter-spacing: normal;
-  color: #373736;
+  color: var(--text);
   flex: 1;
 }
 .text-button {
@@ -81,7 +81,7 @@
   margin-top: clamp(24px, 3vw, 40px);
   max-width: 70ch;
   font-size: 15px;
-  color: #535351;
+  color: var(--muted);
 }
 .safety a {
   text-decoration: underline;

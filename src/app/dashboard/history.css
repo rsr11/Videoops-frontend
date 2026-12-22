@@ -1,17 +1,18 @@
 main {
-  padding-block: clamp(28px, 3.6vw, 56px) clamp(60px, 7vw, 110px);
+  padding-block: clamp(40px, 5vw, 72px) clamp(64px, 7vw, 112px);
 }
 .title {
   margin-bottom: clamp(22px, 3vw, 40px);
 }
 h1 {
-  font-size: clamp(46px, 6vw, 92px);
+  font-size: clamp(40px, 4.4vw, 64px);
 }
 .lede {
   margin-top: 0.7em;
-  font-size: clamp(17px, 1.5vw, 23px);
-  color: #373736;
+  font-size: clamp(17px, 1.3vw, 20px);
+  color: var(--text);
   letter-spacing: -0.035em;
+  max-width: 60ch;
 }
 /* The landing page centres its nav absolutely; these navs sit in the flow. */
 .filters,
@@ -38,6 +39,7 @@ h1 {
 }
 .filters a.on {
   border-color: var(--lime);
+  color: var(--on-lime);
   background: var(--lime);
 }
 .recent {
@@ -62,7 +64,7 @@ h1 {
   margin-bottom: 16px;
   padding: 14px 18px;
   border-radius: 14px;
-  background: #fcf0d6;
+  background: var(--notice);
 }
 .text-button {
   min-height: 44px;
@@ -72,7 +74,7 @@ h1 {
 }
 .muted,
 .meta {
-  color: #535351;
+  color: var(--muted);
 }
 .pager {
   align-items: center;
@@ -87,7 +89,7 @@ h1 {
 }
 @media (max-width: 730px) {
   h1 {
-    font-size: clamp(40px, 11.5vw, 64px);
+    font-size: clamp(36px, 10vw, 52px);
     text-align: left;
   }
   /* The landing hero puts its accent word on its own centred line on phones. */

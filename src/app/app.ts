@@ -16,12 +16,13 @@ import { Demo } from './demo';
 import { Icon } from './icons';
 import { centerCrop, formats, type Format } from './formats';
 import { SiteFooter } from './site-footer';
+import { ThemeToggle } from './theme';
 
 type Panel = 'Sign in' | 'Preview your video';
 
 @Component({
   selector: 'vo-landing',
-  imports: [Demo, Icon, GoogleButton, RouterLink, SiteFooter],
+  imports: [Demo, Icon, GoogleButton, RouterLink, SiteFooter, ThemeToggle],
   templateUrl: './app.html',
   host: { '(window:keydown.escape)': 'menu.set(false)' },
 })
