@@ -1,0 +1,16 @@
+<dialog
+  #dialog
+  [attr.aria-labelledby]="id + '-title'"
+  [attr.aria-describedby]="id + '-message'"
+  (close)="closed()"
+>
+  <div class="dialog-header">
+    <h2 [id]="id + '-title'">{{ heading() }}</h2>
+    <button aria-label="Close" (click)="dialog.close()"><vo-icon name="close" /></button>
+  </div>
+  <p [id]="id + '-message'">{{ message() }}</p>
+  <div class="actions">
+    <button class="pill ghost" autofocus (click)="dialog.close()">Cancel</button>
+    <button class="pill danger" (click)="dialog.close('confirm')">{{ confirmLabel() }}</button>
+  </div>
+</dialog>

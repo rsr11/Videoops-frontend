@@ -1,0 +1,354 @@
+/* Builds on the landing page's global theme: --paper, --ink, --lime, .pill, em, .stroke. */
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+main {
+  padding-block: clamp(36px, 5vw, 76px) clamp(60px, 7vw, 110px);
+}
+
+/* Title — same voice as the landing headings. */
+.title {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: clamp(28px, 3.4vw, 52px);
+}
+h1 {
+  font-size: clamp(46px, 6vw, 92px);
+}
+.lede {
+  margin-top: 0.7em;
+  font-size: clamp(17px, 1.5vw, 23px);
+  color: #373736;
+  letter-spacing: -0.035em;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.actions .pill {
+  flex: none;
+  font-size: 17px;
+  padding: 0.6em 1.4em;
+}
+.problem {
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #fcf0d6;
+  text-align: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 36fr 60fr;
+  gap: clamp(16px, 2vw, 28px);
+  align-items: start;
+}
+section {
+  border-radius: clamp(18px, 2vw, 30px);
+  padding: clamp(22px, 2.6vw, 38px);
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: clamp(23px, 2vw, 31px);
+  letter-spacing: -0.055em;
+  text-align: left;
+  margin-bottom: 20px;
+}
+.muted {
+  color: #535351;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #ecfccb;
+}
+
+/* New export — light card, lime accents, Studio-style format buttons. */
+.composer {
+  margin-bottom: clamp(16px, 2vw, 28px);
+  border: 2px solid var(--ink);
+}
+.composer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.composer-head h2 {
+  margin: 0;
+}
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 20px;
+}
+.close:hover:not(:disabled) {
+  background: #edece7;
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(16px, 2vw, 28px);
+  margin-top: 18px;
+}
+.choice {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.label {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: #535351;
+}
+.drop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 84px;
+  padding: 14px 18px;
+  border: 2px dashed #bdbab4;
+  border-radius: 18px;
+  text-align: left;
+}
+.drop:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+.filename {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.presets {
+  display: flex;
+  gap: 8px;
+}
+.preset {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 84px;
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+}
+/* Shapes differ in height (25 / 20 / 16px); pad them so the labels line up. */
+.preset .ratio[data-preset='SQUARE'] {
+  margin-block: 2.5px;
+}
+.preset .ratio[data-preset='LANDSCAPE'] {
+  margin-block: 4.5px;
+}
+.preset input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.preset.on {
+  border: 2px solid var(--lime);
+  background: #f4ffe0;
+}
+.preset:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.preset:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+.upload-issue {
+  margin-top: 16px;
+  color: #ad2722;
+}
+.composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  min-height: 52px;
+  margin-top: 20px;
+}
+.composer-foot .pill {
+  font-size: 17px;
+  padding: 0.6em 1.4em;
+}
+.progress {
+  flex: 1;
+  height: 10px;
+  border-radius: 10px;
+  background: #edece7;
+  overflow: hidden;
+}
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+  background: var(--lime);
+  transition: width 0.2s;
+}
+.text-button {
+  min-height: 44px;
+  font-weight: 620;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Usage — the dark "VideoOps Studio" panel. */
+.usage {
+  background: #202021;
+  color: white;
+}
+.usage h2 img {
+  width: 1.15em;
+}
+.usage .muted,
+.note {
+  color: #b9b8b4;
+}
+.meters {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+.meters div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+}
+.meters dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 680;
+}
+.track {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 8px;
+  background: #3a3a3b;
+  overflow: hidden;
+}
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--lime);
+}
+.track span.full {
+  background: #ff7a6b;
+}
+.note {
+  margin-top: 22px;
+  font-size: 14px;
+}
+
+/* Recent jobs — light card like the landing "How it works" steps. */
+.recent {
+  border: 1px solid var(--line);
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.format {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #d5ff86;
+  font-size: 22px;
+}
+.ratio {
+  border: 2.2px solid var(--ink);
+  border-radius: 4px;
+  width: 20px;
+  height: 20px;
+}
+.ratio[data-preset='VERTICAL'] {
+  width: 15px;
+  height: 25px;
+}
+.ratio[data-preset='LANDSCAPE'] {
+  width: 27px;
+  height: 16px;
+}
+.job {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.job strong {
+  font-size: clamp(18px, 1.5vw, 22px);
+  font-weight: 770;
+  letter-spacing: -0.05em;
+}
+.meta {
+  font-size: 14px;
+  color: #535351;
+}
+
+@media (max-width: 1080px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 730px) {
+  .title {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  h1 {
+    font-size: clamp(40px, 11.5vw, 64px);
+    text-align: left;
+  }
+  /* The landing hero puts its accent word on its own centred line on phones. */
+  h1 em.stroke {
+    display: inline-block;
+    margin: 0 0 0 0.04em;
+    font-size: inherit;
+  }
+  .choices {
+    grid-template-columns: 1fr;
+  }
+  .preset {
+    font-size: 13px;
+  }
+  .composer-foot .pill {
+    width: 100%;
+    justify-content: center;
+  }
+}

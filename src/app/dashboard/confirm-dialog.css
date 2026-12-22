@@ -1,0 +1,31 @@
+dialog {
+  width: min(92%, 520px);
+  text-align: left;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+.pill {
+  font-size: 17px;
+  padding: 0.6em 1.4em;
+}
+.ghost {
+  border: 1px solid var(--line);
+}
+.ghost:hover {
+  border-color: var(--ink);
+}
+.danger {
+  background: #ad2722;
+  color: white;
+}
+@media (max-width: 730px) {
+  .actions .pill {
+    flex: 1;
+    justify-content: center;
+  }
+}

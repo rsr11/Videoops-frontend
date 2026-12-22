@@ -1,0 +1,150 @@
+main {
+  padding-block: clamp(36px, 5vw, 76px) clamp(60px, 7vw, 110px);
+}
+.title {
+  margin-bottom: clamp(28px, 3.4vw, 52px);
+}
+h1 {
+  font-size: clamp(46px, 6vw, 92px);
+}
+.lede {
+  margin-top: 0.7em;
+  font-size: clamp(17px, 1.5vw, 23px);
+  color: #373736;
+  letter-spacing: -0.035em;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(16px, 2vw, 28px);
+  align-items: start;
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: clamp(18px, 2vw, 30px);
+  padding: clamp(22px, 2.6vw, 38px);
+}
+.card.dark {
+  background: #202021;
+  border-color: #202021;
+  color: white;
+}
+.sessions {
+  grid-column: 1 / -1;
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: clamp(23px, 2vw, 31px);
+  letter-spacing: -0.055em;
+  text-align: left;
+  margin-bottom: 20px;
+}
+h2 img {
+  width: 1.15em;
+}
+.facts {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.dark .facts div {
+  border-color: #3a3a3b;
+}
+.facts dd {
+  margin: 0;
+  font-weight: 680;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.email {
+  overflow-wrap: anywhere;
+}
+.note,
+.dark .muted {
+  margin-top: 18px;
+  font-size: 14px;
+  color: #b9b8b4;
+}
+.muted,
+.meta {
+  color: #535351;
+}
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.option div {
+  display: grid;
+  gap: 4px;
+}
+.option strong {
+  font-size: clamp(18px, 1.5vw, 22px);
+  font-weight: 770;
+  letter-spacing: -0.05em;
+}
+.meta {
+  font-size: 15px;
+  max-width: 60ch;
+}
+.pill {
+  flex: none;
+  font-size: 17px;
+  padding: 0.6em 1.4em;
+}
+.outline {
+  border: 2px solid #ad2722;
+  color: #ad2722;
+}
+.outline:hover:not(:disabled) {
+  background: #fbe3e1;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+.problem {
+  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fcf0d6;
+}
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 730px) {
+  h1 {
+    font-size: clamp(40px, 11.5vw, 64px);
+    text-align: left;
+  }
+  /* The landing hero puts its accent word on its own centred line on phones. */
+  h1 em.stroke {
+    display: inline-block;
+    margin: 0 0 0 0.04em;
+    font-size: inherit;
+  }
+  .option {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .option .pill {
+    justify-content: center;
+  }
+}

@@ -1,0 +1,24 @@
+@if (session.user(); as user) {
+  <header class="wrap bar">
+    <a class="brand" routerLink="/"><img src="mark.svg" alt="" />VideoOps</a>
+    <nav class="tabs" aria-label="Workspace">
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="on"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        >Overview</a
+      >
+      <a routerLink="/dashboard/jobs" routerLinkActive="on" ariaCurrentWhenActive="page">Jobs</a>
+      <a routerLink="/dashboard/account" routerLinkActive="on" ariaCurrentWhenActive="page"
+        >Account</a
+      >
+    </nav>
+    <div class="who">
+      <span class="initial">{{ user.email.charAt(0).toUpperCase() }}</span>
+      <span class="email">{{ user.email }}</span>
+      <button class="signout" (click)="logout()" [disabled]="session.busy()">Sign out</button>
+    </div>
+  </header>
+  <router-outlet />
+}

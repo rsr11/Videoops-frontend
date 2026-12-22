@@ -7,7 +7,9 @@ import {
   signal,
   viewChild,
   OnDestroy,
+  AfterViewInit,
 } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Session } from './auth/session';
 import { GoogleButton } from './auth/google-button';
 import { Demo } from './demo';
@@ -17,18 +19,26 @@ import { centerCrop, formats, type Format } from './formats';
 type Panel = 'Sign in' | 'Preview your video' | 'Privacy' | 'Terms' | 'Contact';
 
 @Component({
-  selector: 'vo-root',
-  imports: [Demo, Icon, GoogleButton],
+  selector: 'vo-landing',
+  imports: [Demo, Icon, GoogleButton, RouterLink],
   templateUrl: './app.html',
   host: { '(window:keydown.escape)': 'menu.set(false)' },
 })
-export class App implements OnDestroy {
+export class App implements AfterViewInit, OnDestroy {
   readonly session = inject(Session);
   readonly dialogActive = signal(false);
+  private readonly router = inject(Router);
+  // Set when the dashboard guard sent a signed-out visitor here (/?next=dashboard).
+  private readonly next = inject(ActivatedRoute).snapshot.queryParamMap.get('next') === 'dashboard';
   constructor() {
     effect(() => {
-      if (this.session.user()) this.dialogActive.set(false);
+      if (!this.session.user()) return;
+      this.dialogActive.set(false);
+      if (this.next) void this.router.navigateByUrl('/dashboard');
     });
+  }
+  ngAfterViewInit() {
+    if (this.next && !this.session.user()) this.open('Sign in');
   }
   start() {
     this.open(this.session.user() || !this.session.onlineBuild ? 'Preview your video' : 'Sign in');
