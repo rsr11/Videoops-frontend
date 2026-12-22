@@ -1,0 +1,24 @@
+/* Short pages: keep the footer at the bottom of the window. */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+vo-site-footer {
+  margin-top: auto;
+}
+.bar {
+  border-bottom: 1px solid var(--line);
+}
+.home:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+main {
+  padding-block: clamp(28px, 3.6vw, 56px) clamp(60px, 7vw, 110px);
+}
+@media (max-width: 730px) {
+  .home {
+    display: none;
+  }
+}

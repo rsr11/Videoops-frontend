@@ -1,0 +1,152 @@
+<div class="title">
+  <h1>Privacy <em class="stroke">policy.</em></h1>
+  <p class="lede">What VideoOps collects, why, and how you can see or delete it.</p>
+  <p class="updated">Last updated {{ updated }}</p>
+</div>
+<div class="doc">
+  <nav class="toc" aria-label="On this page">
+    <strong>On this page</strong>
+    @for (s of sections; track s.id) {
+      <a [routerLink]="[]" [fragment]="s.id">{{ s.label }}</a>
+    }
+  </nav>
+  <div class="body">
+    <section id="who">
+      <h2>Who runs VideoOps</h2>
+      <p>
+        VideoOps is run by {{ owner }}, an individual based in India. For any privacy question or
+        request, email <a [href]="request">{{ email }}</a>.
+      </p>
+    </section>
+
+    <section id="collect">
+      <h2>What we collect</h2>
+      <h3>When you sign in with Google</h3>
+      <ul>
+        <li>Your email address and your Google account ID.</li>
+        <li>Your name and profile photo link, if Google shares them.</li>
+        <li>When you created your account and when you last signed in.</li>
+      </ul>
+      <p>We never see your Google password.</p>
+      <h3>When you use VideoOps</h3>
+      <ul>
+        <li>The MP4 videos you upload, and the file name and size of each one.</li>
+        <li>The converted videos we make for you.</li>
+        <li>Your jobs: format, status and dates.</li>
+        <li>How many uploads and jobs you’ve used, to apply your daily and monthly limits.</li>
+      </ul>
+      <h3>Technical data</h3>
+      <ul>
+        <li>
+          Your IP address, used only to limit repeated sign-in attempts. It’s kept for about 48
+          hours.
+        </li>
+        <li>Short server logs, for example errors, to keep the service running.</li>
+      </ul>
+      <p>
+        The preview on our home page plays your file inside your browser. It isn’t uploaded unless
+        you start an export from your dashboard.
+      </p>
+    </section>
+
+    <section id="use">
+      <h2>How we use it</h2>
+      <ul>
+        <li>To sign you in and keep your account secure.</li>
+        <li>To store, convert and deliver your videos.</li>
+        <li>To show your job history and apply plan limits.</li>
+        <li>To answer you when you contact us.</li>
+      </ul>
+      <p>
+        We don’t sell your data, show ads, or use your videos to train AI models. Your videos are
+        only processed to make the formats you ask for.
+      </p>
+    </section>
+
+    <section id="cookies">
+      <h2>Cookies and storage</h2>
+      <ul>
+        <li>One cookie keeps you signed in. Scripts on the page can’t read it.</li>
+        <li>A short-lived cookie protects the Google sign-in step.</li>
+        <li>
+          Your browser remembers whether you’re signed in. This doesn’t include your email or any
+          other personal data.
+        </li>
+      </ul>
+      <p>
+        We don’t use analytics or advertising cookies. The Google sign-in button is loaded from
+        Google, and Google’s own privacy policy applies to it.
+      </p>
+    </section>
+
+    <section id="providers">
+      <h2>Services we use</h2>
+      <p>These companies process data for us, only to run VideoOps:</p>
+      <ul>
+        <li><strong>Google</strong>: sign-in.</li>
+        <li>
+          <strong>Amazon Web Services</strong>: storing and converting your videos, in the Mumbai
+          (India) region.
+        </li>
+        <li><strong>Neon</strong>: our database for accounts and jobs.</li>
+        <li>The company that hosts this website and our servers.</li>
+      </ul>
+    </section>
+
+    <section id="keep">
+      <h2>How long we keep it</h2>
+      <ul>
+        <li>Account details: as long as you have an account.</li>
+        <li>
+          Videos: until you delete the job, or ask us to delete your account. VideoOps doesn’t
+          delete videos automatically yet.
+        </li>
+        <li>Upload and download links: they stop working after 5 minutes.</li>
+        <li>IP addresses for sign-in limits: about 48 hours.</li>
+      </ul>
+    </section>
+
+    <section id="rights">
+      <h2>Your choices</h2>
+      <ul>
+        <li>
+          <strong>Delete a video</strong>: delete any finished job from your dashboard. This removes
+          the converted video, and your original once no other format uses it.
+        </li>
+        <li>
+          <strong>See, correct or delete your data</strong>: email us from the address you sign in
+          with. There’s no delete-account button yet, so account deletion is by email.
+        </li>
+        <li>
+          <strong>Sign out everywhere</strong>: use “Sign out of all devices” on your Account page.
+        </li>
+      </ul>
+      <p>
+        Write to <a [href]="request">{{ email }}</a>. If you’re not happy with our answer, you may
+        be able to complain to the data protection authority where you live.
+      </p>
+    </section>
+
+    <section id="security">
+      <h2>Security</h2>
+      <p>
+        Traffic is encrypted, your videos are stored privately, and only your account can reach
+        them. Upload and download links are short-lived. No service is perfectly secure, so please
+        keep your Google account protected.
+      </p>
+    </section>
+
+    <section id="children">
+      <h2>Age</h2>
+      <p>VideoOps is for people aged 18 or over.</p>
+    </section>
+
+    <section id="changes">
+      <h2>Changes</h2>
+      <p>
+        If this policy changes, we’ll update it here and change the date at the top. See also our
+        <a routerLink="/terms">Terms</a>.
+      </p>
+    </section>
+  </div>
+</div>

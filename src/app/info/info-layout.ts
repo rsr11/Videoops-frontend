@@ -1,0 +1,15 @@
+import { Component, inject } from '@angular/core';
+import { RouterLink, RouterOutlet } from '@angular/router';
+import { Session } from '../auth/session';
+import { SiteFooter } from '../site-footer';
+
+// Shell for the Privacy, Terms and Contact pages: slim header, the page, footer.
+@Component({
+  selector: 'vo-info',
+  imports: [RouterLink, RouterOutlet, SiteFooter],
+  templateUrl: './info-layout.html',
+  styleUrl: './info-layout.css',
+})
+export class InfoLayout {
+  readonly session = inject(Session);
+}

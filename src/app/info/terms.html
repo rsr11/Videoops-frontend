@@ -1,0 +1,99 @@
+<div class="title">
+  <h1>Terms of <em class="stroke">use.</em></h1>
+  <p class="lede">The rules for using VideoOps, in plain language.</p>
+  <p class="updated">Last updated {{ updated }}</p>
+</div>
+<div class="doc">
+  <nav class="toc" aria-label="On this page">
+    <strong>On this page</strong>
+    @for (s of sections; track s.id) {
+      <a [routerLink]="[]" [fragment]="s.id">{{ s.label }}</a>
+    }
+  </nav>
+  <div class="body">
+    <section id="about">
+      <h2>About these terms</h2>
+      <p>
+        VideoOps is run by {{ owner }}, an individual based in India. By signing in or using
+        VideoOps, you agree to these terms and to our <a routerLink="/privacy">Privacy policy</a>.
+      </p>
+    </section>
+
+    <section id="account">
+      <h2>Your account</h2>
+      <ul>
+        <li>You sign in with your Google account. You must be 18 or over.</li>
+        <li>Your account is for you. Don’t share it or use someone else’s.</li>
+        <li>
+          You’re responsible for what happens in your account. If you think someone else has access,
+          use “Sign out of all devices” and secure your Google account.
+        </li>
+      </ul>
+    </section>
+
+    <section id="videos">
+      <h2>Your videos</h2>
+      <ul>
+        <li>You keep all rights to the videos you upload and the versions we make.</li>
+        <li>
+          You allow us to store and process them only to convert them and deliver them to you.
+        </li>
+        <li>
+          Only upload videos you own or have permission to use. Don’t upload anything illegal,
+          anything that infringes someone else’s rights, or files that could harm our systems.
+        </li>
+      </ul>
+    </section>
+
+    <section id="use">
+      <h2>Fair use and limits</h2>
+      <ul>
+        <li>
+          VideoOps has daily and monthly limits, shown on your Account page. Videos can be up to 100
+          MB each.
+        </li>
+        <li>
+          Don’t try to get around the limits, overload the service, or access other people’s data.
+        </li>
+        <li>We may change the limits as VideoOps grows.</li>
+      </ul>
+    </section>
+
+    <section id="service">
+      <h2>The service</h2>
+      <p>
+        VideoOps is free to use within its limits. We work to keep it running well, but it’s
+        provided “as is”: it may sometimes be unavailable, conversions can fail, and features may
+        change. Keep your own copy of your original videos.
+      </p>
+    </section>
+
+    <section id="liability">
+      <h2>Liability</h2>
+      <p>
+        As far as the law allows, VideoOps isn’t responsible for indirect losses, such as lost
+        profits or lost data, from using or not being able to use the service. Nothing in these
+        terms limits rights you have under law that can’t be limited.
+      </p>
+    </section>
+
+    <section id="ending">
+      <h2>Ending your use</h2>
+      <p>
+        You can stop using VideoOps at any time and ask us to delete your account. We may suspend or
+        close accounts that break these terms, and we’ll tell you by email when we can.
+      </p>
+    </section>
+
+    <section id="changes">
+      <h2>Changes and law</h2>
+      <p>
+        If these terms change, we’ll update this page and the date at the top. Continuing to use
+        VideoOps means you accept the new terms. These terms are governed by the laws of India.
+      </p>
+      <p>
+        Questions? Email <a [href]="question">{{ email }}</a>.
+      </p>
+    </section>
+  </div>
+</div>

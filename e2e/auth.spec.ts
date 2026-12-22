@@ -180,8 +180,11 @@ test('mobile layout, cancelled challenge, expired session and fresh login', asyn
   await expect(page.locator('iframe')).toHaveCount(0);
   await page.locator('.hero .pill').click();
   await google(page).click();
-  await expect(page.locator('dialog')).toContainText(email);
+  // "Start converting" continues to the dashboard after sign-in.
+  await expect(page).toHaveURL(/\/dashboard$/);
   expect(state.challenges).toBe(2);
+  await page.goto('/');
+  await expect(account(page)).toContainText('Account');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   state.active = false;
   await page.reload();
