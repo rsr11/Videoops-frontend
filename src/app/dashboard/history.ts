@@ -82,6 +82,12 @@ export class JobHistory {
     }
   }
 
+  // A job was deleted: drop it now, then reload this page so it fills up again.
+  removed(jobId: string) {
+    this.jobs.update((list) => list?.filter((job) => job.jobId !== jobId) ?? null);
+    void this.load(this.status(), this.page(), true);
+  }
+
   retry() {
     void this.load(this.status(), this.page());
   }

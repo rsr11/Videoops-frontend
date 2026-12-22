@@ -49,9 +49,20 @@ export class WorkspaceApi {
       isDownloadLink,
     );
   }
-  // Reserves upload quota and returns a 5-minute pre-signed S3 URL.
-  createUpload(sizeBytes: number): Promise<UploadTicket> {
-    return this.request('POST', 'uploads', { sizeBytes }, isUploadTicket);
+  // Deletes a finished (Ready/Failed) job and its files. 204 also when already deleted.
+  // 404 = not found (e.g. deleted in another tab), 409 = still running, 503 = storage failed.
+  async deleteJob(jobId: string): Promise<void> {
+    await this.request(
+      'DELETE',
+      `jobs/${encodeURIComponent(jobId)}`,
+      undefined,
+      (data): data is null => data === null,
+    );
+  }
+  // Reserves upload quota and returns a 5-minute pre-signed S3 URL. fileName is optional;
+  // the server cleans it and uses it for job lists and download names.
+  createUpload(sizeBytes: number, fileName?: string): Promise<UploadTicket> {
+    return this.request('POST', 'uploads', { sizeBytes, fileName }, isUploadTicket);
   }
   createJob(objectKey: string, preset: VideoPreset): Promise<CreatedJob> {
     return this.request('POST', 'jobs', { objectKey, preset }, isCreatedJob);
@@ -84,7 +95,7 @@ export class WorkspaceApi {
   }
 
   private async request<T>(
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'DELETE',
     path: string,
     body: object | undefined,
     valid: (data: unknown) => data is T,
@@ -97,12 +108,12 @@ export class WorkspaceApi {
       response = await this.send(method, path, body);
     }
     if (!response.ok) throw new WorkspaceError(response.status);
-    const data: unknown = await response.json();
+    const data: unknown = response.status === 204 ? null : await response.json();
     if (!valid(data)) throw new WorkspaceError(502);
     return data;
   }
 
-  private send(method: 'GET' | 'POST', path: string, body?: object): Promise<Response> {
+  private send(method: 'GET' | 'POST' | 'DELETE', path: string, body?: object): Promise<Response> {
     const authorization = this.session.authorization();
     // Signed out: fail without contacting the API (and without a refresh attempt).
     if (!authorization) throw new WorkspaceError(401);

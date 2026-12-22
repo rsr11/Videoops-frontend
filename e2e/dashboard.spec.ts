@@ -21,7 +21,13 @@ window.google={accounts:{id:{
 
 const ready = 'a5b92b13-0000-4000-8000-000000000001';
 const running = 'a5b92b13-0000-4000-8000-000000000002';
-const job = (jobId: string, preset: string, status: string, outputReady: boolean) => ({
+const job = (
+  jobId: string,
+  preset: string,
+  status: string,
+  outputReady: boolean,
+  sourceFileName: string | null = null,
+) => ({
   jobId,
   preset,
   status,
@@ -32,6 +38,7 @@ const job = (jobId: string, preset: string, status: string, outputReady: boolean
   sourceSizeBytes: 5 * 1024 * 1024,
   outputSizeBytes: outputReady ? 2 * 1024 * 1024 : null,
   outputReady,
+  sourceFileName,
 });
 const usage = {
   utcDay: '2026-12-19',
@@ -62,7 +69,11 @@ async function setup(context: BrowserContext) {
     uploadLimit: false,
     s3Fail: false,
     s3Delay: 0,
-    uploads: [] as { sizeBytes: number }[],
+    uploads: [] as { sizeBytes: number; fileName?: string }[],
+    deletes: [] as string[],
+    deleteStatus: 204,
+    logoutAll: [] as (string | undefined)[],
+    logoutAllReplies: [] as number[],
     puts: [] as { headers: Record<string, string>; size: number }[],
     created: [] as { objectKey: string; preset: string }[],
   };
@@ -83,6 +94,14 @@ async function setup(context: BrowserContext) {
       return route.fulfill({ status: 401, json: {} });
     }
     const path = url.pathname.slice('/api/v1/workspace/'.length);
+    if (req.method() === 'DELETE' && path.startsWith('jobs/')) {
+      const id = path.slice('jobs/'.length);
+      state.deletes.push(id);
+      if (state.deleteStatus !== 204)
+        return route.fulfill({ status: state.deleteStatus, json: {} });
+      state.jobs = state.jobs.filter((j) => j.jobId !== id);
+      return route.fulfill({ status: 204 });
+    }
     if (req.method() === 'POST' && path === 'uploads') {
       if (state.uploadLimit) return route.fulfill({ status: 429, json: {} });
       const body = req.postDataJSON();
@@ -105,7 +124,8 @@ async function setup(context: BrowserContext) {
       const body = req.postDataJSON();
       state.created.push(body);
       const id = 'a5b92b13-0000-4000-8000-0000000000bb';
-      state.jobs = [job(id, body.preset, 'PENDING', false), ...state.jobs];
+      const name = state.uploads.at(-1)?.fileName ?? null;
+      state.jobs = [job(id, body.preset, 'PENDING', false, name), ...state.jobs];
       return route.fulfill({
         status: 201,
         json: {
@@ -187,6 +207,16 @@ async function setup(context: BrowserContext) {
       return state.active ? grant() : json({}, 401);
     }
     if (op === 'me') return state.active ? json(user) : json({}, 401);
+    if (op === 'logout-all') {
+      // Like Spring: Bearer required; a queued reply (e.g. 401, 429) is used first.
+      const auth = route.request().headers()['authorization'];
+      state.logoutAll.push(auth);
+      const reply = state.logoutAllReplies.shift();
+      if (reply) return route.fulfill({ status: reply, json: {} });
+      if (!auth?.startsWith('Bearer token-')) return route.fulfill({ status: 401, json: {} });
+      state.active = false;
+      return route.fulfill({ status: 204 });
+    }
     if (op === 'logout') {
       state.active = false;
       return route.fulfill({ status: 204 });
@@ -284,7 +314,7 @@ test('download asks for a fresh link and saves the file', async ({ page, context
   await setup(context);
   await openDashboard(page);
   const download = page.waitForEvent('download');
-  await jobs(page).getByRole('button', { name: 'Download Vertical 9:16 video' }).click();
+  await jobs(page).getByRole('button', { name: 'Download Vertical 9:16' }).click();
   expect((await download).suggestedFilename()).toBe(`videoops-${ready}.mp4`);
   await expect(heading(page)).toBeVisible();
 });
@@ -336,10 +366,11 @@ test('upload: MP4 goes straight to S3 with the signed headers, then the job star
 
   await expect(page.getByRole('status')).toContainText('Square 1:1 job started');
   await expect(composer(page)).toHaveCount(0);
+  await expect(jobs(page).getByRole('listitem').first()).toContainText('clip.mp4');
   await expect(jobs(page).getByRole('listitem').first()).toContainText('Square 1:1');
   await expect(jobs(page).getByRole('listitem').first()).toContainText('Queued');
 
-  expect(state.uploads).toEqual([{ sizeBytes: 256 * 1024 }]);
+  expect(state.uploads).toEqual([{ sizeBytes: 256 * 1024, fileName: 'clip.mp4' }]);
   expect(state.puts).toHaveLength(1);
   expect(state.puts[0].size).toBe(256 * 1024);
   expect(state.puts[0].headers['content-type']).toBe('video/mp4');
@@ -441,13 +472,15 @@ test('job history: status tabs and pages live in the URL', async ({ page, contex
 
   await page.goBack();
   await expect(page).toHaveURL(/\?page=2$/);
-  expect(jobsCalls(state)).toEqual([
-    '/api/v1/workspace/jobs?page=0&size=10',
-    '/api/v1/workspace/jobs?page=0&size=20',
-    '/api/v1/workspace/jobs?page=1&size=20',
-    '/api/v1/workspace/jobs?page=0&size=20&status=COMPLETED',
-    '/api/v1/workspace/jobs?page=1&size=20',
-  ]);
+  await expect
+    .poll(() => jobsCalls(state))
+    .toEqual([
+      '/api/v1/workspace/jobs?page=0&size=10',
+      '/api/v1/workspace/jobs?page=0&size=20',
+      '/api/v1/workspace/jobs?page=1&size=20',
+      '/api/v1/workspace/jobs?page=0&size=20&status=COMPLETED',
+      '/api/v1/workspace/jobs?page=1&size=20',
+    ]);
 });
 
 test('active jobs refresh on their own, then polling stops', async ({ page, context }) => {
@@ -481,4 +514,136 @@ test('overview links to the full history', async ({ page, context }) => {
   await expect(history(page).getByRole('listitem')).toHaveCount(2);
   await page.getByRole('link', { name: 'Overview' }).click();
   await expect(heading(page)).toBeVisible();
+});
+
+test('jobs show the uploaded file name; older jobs fall back to the format', async ({
+  page,
+  context,
+}) => {
+  const state = await setup(context);
+  state.jobs = [
+    job(ready, 'VERTICAL', 'COMPLETED', true, 'Summer Sale.mp4'),
+    job(running, 'SQUARE', 'PROCESSING', false),
+  ];
+  await openDashboard(page);
+  const first = jobs(page).getByRole('listitem').first();
+  await expect(first.locator('strong')).toHaveText('Summer Sale.mp4');
+  await expect(first).toContainText('Vertical 9:16 ·');
+  await expect(jobs(page).getByRole('button', { name: 'Download Summer Sale.mp4' })).toBeVisible();
+  await expect(jobs(page).getByRole('listitem').nth(1).locator('strong')).toHaveText('Square 1:1');
+});
+
+const confirmDialog = (page: Page, name: string) => page.getByRole('dialog', { name });
+
+test('delete: only finished jobs, asks first, then the job is gone', async ({ page, context }) => {
+  const state = await setup(context);
+  await openDashboard(page);
+  await expect(jobs(page).getByRole('button', { name: /^Delete/ })).toHaveCount(1);
+
+  await jobs(page).getByRole('button', { name: 'Delete Vertical 9:16' }).click();
+  const dialog = confirmDialog(page, 'Delete this job?');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('can’t be undone');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  expect(state.deletes).toHaveLength(0);
+
+  await jobs(page).getByRole('button', { name: 'Delete Vertical 9:16' }).click();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(jobs(page).getByRole('listitem')).toHaveCount(1);
+  await expect(jobs(page).getByRole('listitem')).toContainText('Processing');
+  expect(state.deletes).toEqual([ready]);
+  const call = state.workspaceCalls.find((c) => c.url === `/api/v1/workspace/jobs/${ready}`);
+  expect(call?.auth).toBe('Bearer token-0');
+  expect(call?.cookie).toBeUndefined();
+});
+
+test('delete problems keep the job; 404 counts as already deleted', async ({ page, context }) => {
+  const state = await setup(context);
+  await openDashboard(page);
+  await page.getByRole('link', { name: 'View all' }).click();
+  const dialog = confirmDialog(page, 'Delete this job?');
+  const remove = () => history(page).getByRole('button', { name: 'Delete Vertical 9:16' });
+
+  state.deleteStatus = 503;
+  await remove().click();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(history(page).getByRole('alert')).toHaveText(
+    'Couldn’t delete right now. Please try again.',
+  );
+  await expect(history(page).getByRole('listitem')).toHaveCount(2);
+
+  state.deleteStatus = 409;
+  await remove().click();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(history(page).getByRole('alert')).toContainText('still processing');
+
+  state.deleteStatus = 404;
+  state.jobs = state.jobs.filter((j) => j.jobId !== ready); // gone, e.g. another tab
+  await remove().click();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(history(page).getByRole('listitem')).toHaveCount(1);
+  await expect(history(page).getByRole('alert')).toHaveCount(0);
+});
+
+test('account page: profile, plan limits and sign out of all devices', async ({
+  page,
+  context,
+}) => {
+  const state = await setup(context);
+  await openDashboard(page);
+  await page.getByRole('link', { name: 'Account' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/account$/);
+  await expect(page).toHaveTitle('Account — VideoOps');
+  const profile = page.getByRole('region', { name: 'Profile' });
+  await expect(profile).toContainText(email);
+  await expect(profile).toContainText('Google');
+  await expect(profile).toContainText('Member since');
+  const limits = page.getByRole('region', { name: 'Plan limits' });
+  await expect(limits).toContainText(/Jobs per day\s*10/);
+  await expect(limits).toContainText(/Upload data per day\s*500\sMB/);
+  await expect(limits).toContainText(/Largest video\s*100\sMB/);
+
+  const other = await context.newPage();
+  await other.goto('/dashboard');
+  await expect(heading(other)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sign out of all devices' }).click();
+  const dialog = confirmDialog(page, 'Sign out of all devices?');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect(state.logoutAll).toHaveLength(0);
+
+  await page.getByRole('button', { name: 'Sign out of all devices' }).click();
+  await dialog.getByRole('button', { name: 'Sign out everywhere' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('status').first()).toContainText('signed out on all devices');
+  await expect(page.getByRole('button', { name: 'Sign in again' })).toBeVisible();
+  await expect(other).toHaveURL(/\/$/);
+  await expect(other.locator('header .account')).toHaveText('Sign in');
+  expect(state.logoutAll).toEqual(['Bearer token-0']);
+});
+
+test('sign out of all devices: rate limit is explained; an expired token is refreshed first', async ({
+  page,
+  context,
+}) => {
+  const state = await setup(context);
+  await openDashboard(page);
+  await page.getByRole('link', { name: 'Account' }).click();
+  const button = page.getByRole('button', { name: 'Sign out of all devices' });
+  const dialog = confirmDialog(page, 'Sign out of all devices?');
+
+  state.logoutAllReplies = [429];
+  await button.click();
+  await dialog.getByRole('button', { name: 'Sign out everywhere' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Too many attempts. Try again in a minute.');
+  await expect(page).toHaveURL(/\/dashboard\/account$/);
+
+  // 401 from an expired access token: refresh once, retry, and the retry succeeds.
+  state.logoutAllReplies = [401];
+  await button.click();
+  await dialog.getByRole('button', { name: 'Sign out everywhere' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(state.refreshes).toBe(1);
+  expect(state.logoutAll).toEqual(['Bearer token-0', 'Bearer token-0', 'Bearer token-1']);
 });

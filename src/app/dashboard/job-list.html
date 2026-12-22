@@ -9,8 +9,11 @@
           <span class="ratio" [attr.data-preset]="job.preset"></span>
         </span>
         <div class="job">
-          <strong>{{ presetLabel(job.preset) }}</strong>
+          <strong class="title" [attr.title]="jobTitle(job)">{{ jobTitle(job) }}</strong>
           <span class="meta">
+            @if (job.sourceFileName) {
+              {{ presetLabel(job.preset) }} ·
+            }
             {{ formatDate(job.createdAt) }} · {{ formatBytes(job.sourceSizeBytes) }}
           </span>
           @if (detailed()) {
@@ -25,23 +28,35 @@
             </span>
           }
         </div>
-        <span class="status" [attr.data-status]="job.status">
-          @if (job.status === 'COMPLETED') {
-            <vo-icon name="check" />
+        <div class="actions">
+          <span class="status" [attr.data-status]="job.status">
+            @if (job.status === 'COMPLETED') {
+              <vo-icon name="check" />
+            }
+            {{ statusLabel(job.status) }}
+          </span>
+          @if (job.outputReady) {
+            <button
+              class="pill lime download"
+              (click)="download(job)"
+              [disabled]="!!downloading()"
+              [attr.aria-label]="'Download ' + jobTitle(job)"
+            >
+              {{ downloading() === job.jobId ? 'Preparing…' : 'Download' }}
+              <vo-icon name="download" />
+            </button>
           }
-          {{ statusLabel(job.status) }}
-        </span>
-        @if (job.outputReady) {
-          <button
-            class="pill lime download"
-            (click)="download(job)"
-            [disabled]="!!downloading()"
-            [attr.aria-label]="'Download ' + presetLabel(job.preset) + ' video'"
-          >
-            {{ downloading() === job.jobId ? 'Preparing…' : 'Download' }}
-            <vo-icon name="download" />
-          </button>
-        }
+          @if (isDeletable(job)) {
+            <button
+              class="delete"
+              (click)="remove(job)"
+              [disabled]="!!deleting()"
+              [attr.aria-label]="'Delete ' + jobTitle(job)"
+            >
+              {{ deleting() === job.jobId ? 'Deleting…' : 'Delete' }}
+            </button>
+          }
+        </div>
       </li>
     }
   </ul>
@@ -52,3 +67,4 @@
     <span class="meta">Your exports will show up here.</span>
   </div>
 }
+<vo-confirm heading="Delete this job?" [message]="confirmMessage()" confirmLabel="Delete" />

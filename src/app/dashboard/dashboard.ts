@@ -9,6 +9,7 @@ import {
   formatBytes,
   isActive,
   presetLabel,
+  uploadFileName,
   type Job,
   type Usage,
   type VideoPreset,
@@ -115,6 +116,12 @@ export class Dashboard {
     this.inFlight = false;
   }
 
+  // A job was deleted: drop it now, then reload so the list fills up again.
+  removed(jobId: string) {
+    this.jobs.update((list) => list?.filter((job) => job.jobId !== jobId) ?? null);
+    void this.load(true);
+  }
+
   compose() {
     this.notice.set('');
     this.uploadIssue.set('');
@@ -137,7 +144,7 @@ export class Dashboard {
     this.notice.set('');
     try {
       this.phase.set('requesting');
-      const ticket = await this.api.createUpload(file.size);
+      const ticket = await this.api.createUpload(file.size, uploadFileName(file.name));
       this.progress.set(0);
       this.phase.set('uploading');
       await this.api.upload(ticket, file, (p) => this.progress.set(p), abort.signal);

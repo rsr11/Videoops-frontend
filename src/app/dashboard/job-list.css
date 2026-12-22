@@ -53,6 +53,11 @@
   flex: 1;
   min-width: 0;
 }
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .job strong,
 .empty strong {
   font-size: clamp(18px, 1.5vw, 22px);
@@ -62,6 +67,11 @@
 .meta {
   font-size: 14px;
   color: #535351;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.2vw, 16px);
 }
 .status {
   display: inline-flex;
@@ -92,6 +102,22 @@
   transform: none;
   box-shadow: none;
 }
+.delete {
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 620;
+  color: #535351;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.delete:hover:not(:disabled) {
+  color: #ad2722;
+}
+.delete:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 .empty {
   display: grid;
   justify-items: center;
@@ -109,10 +135,15 @@
   .job {
     flex-basis: calc(100% - 72px);
   }
-  .status {
-    margin-left: 72px;
+  /* Phones: status and Delete on the left, Download on the right, under the title. */
+  .actions {
+    flex-basis: 100%;
+  }
+  .delete {
+    order: 2;
   }
   .download {
+    order: 3;
     margin-left: auto;
   }
 }

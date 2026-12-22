@@ -1,0 +1,79 @@
+<main class="wrap">
+  <div class="title">
+    <h1>Your <em class="stroke">account.</em></h1>
+    <p class="lede">Your profile, plan limits and sign-in sessions.</p>
+  </div>
+  <div class="grid">
+    @if (session.user(); as user) {
+      <section class="card" aria-labelledby="profile-title">
+        <h2 id="profile-title">Profile</h2>
+        <dl class="facts">
+          <div>
+            <dt>Email</dt>
+            <dd class="email">{{ user.email }}</dd>
+          </div>
+          <div>
+            <dt>Sign-in method</dt>
+            <dd>Google</dd>
+          </div>
+          @if (since()) {
+            <div>
+              <dt>Member since</dt>
+              <dd>{{ since() }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+    <section class="card dark" aria-labelledby="limits-title">
+      <h2 id="limits-title"><img src="mark.svg" alt="" />Plan limits</h2>
+      @if (limits().length) {
+        <dl class="facts">
+          @for (limit of limits(); track limit.label) {
+            <div>
+              <dt>{{ limit.label }}</dt>
+              <dd>{{ limit.value }}</dd>
+            </div>
+          }
+        </dl>
+        <p class="note">
+          Daily limits reset at midnight UTC. Deleting a job doesn’t free up a limit.
+        </p>
+      } @else if (usageFailed()) {
+        <p class="muted">Limits aren’t available right now.</p>
+      } @else {
+        <p class="muted">Loading…</p>
+      }
+    </section>
+    <section class="card sessions" aria-labelledby="sessions-title">
+      <h2 id="sessions-title">Sign-in sessions</h2>
+      <div class="option">
+        <div>
+          <strong>This device</strong>
+          <span class="meta">Sign out of VideoOps in this browser.</span>
+        </div>
+        <button class="pill dark" (click)="logout()" [disabled]="session.busy()">Sign out</button>
+      </div>
+      <div class="option">
+        <div>
+          <strong>All devices</strong>
+          <span class="meta">
+            Sign out everywhere you’re signed in, including this browser. Use this if you signed in
+            on a shared or lost device.
+          </span>
+        </div>
+        <button class="pill outline" (click)="logoutEverywhere()" [disabled]="session.busy()">
+          Sign out of all devices
+        </button>
+      </div>
+      @if (problem()) {
+        <p class="problem" role="alert">{{ problem() }}</p>
+      }
+    </section>
+  </div>
+  <vo-confirm
+    heading="Sign out of all devices?"
+    message="You’ll be signed out everywhere, including this browser. You can sign in again with Google at any time."
+    confirmLabel="Sign out everywhere"
+  />
+</main>

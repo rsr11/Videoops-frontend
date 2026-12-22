@@ -142,7 +142,7 @@
         <a class="text-button" routerLink="/dashboard/jobs">View all</a>
       </div>
       @if (jobs(); as list) {
-        <vo-job-list [jobs]="list" />
+        <vo-job-list [jobs]="list" (deleted)="removed($event)" />
       } @else if (loading()) {
         <p class="muted">Loading…</p>
       } @else {

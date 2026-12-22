@@ -106,3 +106,51 @@ test('workspace writes are limited to upload tickets and job creation', () => {
   assert.equal(bypass(write('/api/v1/workspace/uploads', { 'content-type': 'text/plain' })), false);
   assert.equal(bypass({ ...write('/api/v1/workspace/uploads'), method: 'PUT' }), false);
 });
+
+test('sign out everywhere keeps the bearer token and never forwards cookies', () => {
+  const req = {
+    ...post({ authorization: 'Bearer example', cookie: 'videoops_refresh=secret' }),
+    url: '/api/v1/auth/logout-all',
+  };
+  assert.equal(bypass(req), undefined);
+  assert.equal(req.headers.authorization, 'Bearer example');
+  assert.equal(req.headers.cookie, undefined);
+  assert.equal(req.headers.origin, 'http://localhost:8080');
+  const without = { ...post(), url: '/api/v1/auth/logout-all' };
+  assert.equal(bypass(without), false);
+  const plain = {
+    ...post({ authorization: 'Bearer example', 'content-type': 'text/plain' }),
+    url: '/api/v1/auth/logout-all',
+  };
+  assert.equal(bypass(plain), false);
+  const read = {
+    ...post({ authorization: 'Bearer example' }),
+    url: '/api/v1/auth/logout-all',
+    method: 'GET',
+  };
+  assert.equal(bypass(read), false);
+});
+
+test('job delete: one job id, bearer and same origin only', () => {
+  const id = '/api/v1/workspace/jobs/a5b92b13-5911-498b-b529-a8506dd0f970';
+  const del = (url, extra = {}) => ({
+    ...post({ authorization: 'Bearer example', 'content-type': undefined, ...extra }),
+    url,
+    method: 'DELETE',
+  });
+  const req = del(id, { cookie: 'videoops_refresh=secret' });
+  assert.equal(bypass(req), undefined);
+  assert.equal(req.headers.cookie, undefined);
+  for (const url of [
+    id + '/download-url',
+    '/api/v1/workspace/jobs',
+    '/api/v1/workspace/jobs/not-a-uuid',
+    '/api/v1/workspace/usage',
+  ]) {
+    assert.equal(bypass(del(url)), false, url);
+  }
+  assert.equal(bypass(del(id, { authorization: undefined })), false);
+  assert.equal(bypass(del(id, { origin: undefined })), false);
+  assert.equal(bypass(del(id, { origin: 'http://example.org' })), false);
+  assert.equal(bypass(del(id, { 'sec-fetch-site': 'cross-site' })), false);
+});

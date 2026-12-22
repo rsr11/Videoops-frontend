@@ -23,7 +23,13 @@
       </p>
     }
     @if (jobs(); as list) {
-      <vo-job-list class="flush" [jobs]="list" [detailed]="true" [empty]="empty()" />
+      <vo-job-list
+        class="flush"
+        [jobs]="list"
+        [detailed]="true"
+        [empty]="empty()"
+        (deleted)="removed($event)"
+      />
     } @else if (loading()) {
       <p class="muted">Loading…</p>
     }

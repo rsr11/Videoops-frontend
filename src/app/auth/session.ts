@@ -181,6 +181,41 @@ export class Session implements OnDestroy {
     }
   }
 
+  // Signs out every device. 'done' also covers "already signed out" (401 after a refresh
+  // attempt). Other tabs are told via the same 'logout' message as a normal sign-out.
+  async logoutAll(): Promise<'done' | 'rate-limited' | 'failed'> {
+    if (this.busy() || !this.token) return 'failed';
+    let status = await this.tryLogoutAll();
+    if (status === 401) {
+      // An expired access token also gives 401; refresh once so other devices really
+      // get signed out, instead of only this one.
+      await this.restore();
+      if (this.token) status = await this.tryLogoutAll();
+    }
+    if (status !== 204 && status !== 401) return status === 429 ? 'rate-limited' : 'failed';
+    this.clear();
+    remember('none');
+    this.pendingLogout.set(false);
+    // Like an expired session: the landing banner then offers "Sign in again".
+    this.expired.set(true);
+    this.notice.set('You’ve been signed out on all devices.');
+    this.channel?.postMessage('logout');
+    return 'done';
+  }
+
+  private async tryLogoutAll(): Promise<number> {
+    const token = this.token;
+    this.busy.set(true);
+    try {
+      await this.serialize(() => this.api.logoutAll(token));
+      return 204;
+    } catch (error) {
+      return error instanceof AuthFailure ? error.status : 0;
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   ngOnDestroy() {
     this.clear();
     this.channel?.close();

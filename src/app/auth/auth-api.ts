@@ -28,7 +28,11 @@ export class AuthApi {
     const options: RequestInit = {
       method: body ? 'POST' : 'GET',
       credentials: body ? 'same-origin' : 'omit',
-      headers: body ? { 'Content-Type': 'application/json' } : { Authorization: 'Bearer ' + token },
+      // POSTs send JSON; any call given a token also sends it (GET /me, POST /logout-all).
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      },
       body: body ? JSON.stringify(body) : undefined,
       redirect: 'error',
       cache: 'no-store',
@@ -57,6 +61,10 @@ export class AuthApi {
   }
   async logout() {
     await this.request('logout', {});
+  }
+  // Revokes every session of this user (all devices); also clears this browser's cookie.
+  async logoutAll(token: string) {
+    await this.request('logout-all', {}, token);
   }
 
   private async exchange(path: 'google' | 'refresh', body: object): Promise<Grant> {

@@ -13,8 +13,16 @@ const workspace = new RegExp(
   '^/api/v1/workspace/(?:usage|jobs(?:\\?[a-zA-Z0-9=&_]*)?|jobs/' + uuid + '(?:/download-url)?)$',
 );
 
-// Workspace writes: request an upload URL, then start a job. POST + JSON + Bearer only.
-const workspaceWrites = new Set(['/api/v1/workspace/uploads', '/api/v1/workspace/jobs']);
+// Bearer writes: POST + JSON + Bearer + same Origin, never cookies.
+// Workspace: request an upload URL, then start a job. Auth: sign out on every device.
+const bearerWrites = new Set([
+  '/api/v1/workspace/uploads',
+  '/api/v1/workspace/jobs',
+  '/api/v1/auth/logout-all',
+]);
+
+// Delete one finished job. DELETE + Bearer + same Origin, no body, never cookies.
+const jobDelete = new RegExp('^/api/v1/workspace/jobs/' + uuid + '$');
 
 module.exports = {
   '/api/': {
@@ -23,14 +31,15 @@ module.exports = {
     bypass(req) {
       const { method, url, headers } = req;
       const read = method === 'GET' && (url === '/api/v1/auth/me' || workspace.test(url));
-      const write = method === 'POST' && workspaceWrites.has(url);
-      const bearer = read || write;
+      const write = method === 'POST' && bearerWrites.has(url);
+      const remove = method === 'DELETE' && jobDelete.test(url);
+      const bearer = read || write || remove;
       if (!(routes.has(url) || bearer) || headers.host !== 'localhost:4200') return false;
       if (headers['sec-fetch-site'] && headers['sec-fetch-site'] !== 'same-origin') return false;
       if (bearer) {
         if (!headers.authorization?.startsWith('Bearer ')) return false;
         if (headers.origin && headers.origin !== 'http://localhost:4200') return false;
-        if (write && !headers.origin) return false;
+        if ((write || remove) && !headers.origin) return false;
         if (write && !/^application\/json(?:\s*;|$)/i.test(headers['content-type'] || ''))
           return false;
       } else {

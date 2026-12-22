@@ -5,8 +5,11 @@ import {
   formatBytes,
   formatDate,
   isActive,
+  isDeletable,
   isCreatedJob,
   isUploadTicket,
+  jobTitle,
+  uploadFileName,
   uploadHeaders,
   isDownloadLink,
   isJobPage,
@@ -96,4 +99,28 @@ test('only queued and processing jobs count as active', () => {
 test('dates the API sends are shown; anything else is left blank', () => {
   assert.notEqual(formatDate('2026-12-19T09:30:00Z'), '');
   assert.equal(formatDate('not a date'), '');
+});
+
+test('jobs are labelled by file name, or by format for older jobs', () => {
+  assert.equal(
+    jobTitle({ preset: 'SQUARE', sourceFileName: 'Summer Sale.mp4' }),
+    'Summer Sale.mp4',
+  );
+  assert.equal(jobTitle({ preset: 'SQUARE', sourceFileName: null }), 'Square 1:1');
+  assert.equal(jobTitle({ preset: 'SQUARE', sourceFileName: '   ' }), 'Square 1:1');
+  assert.equal(jobTitle({ preset: 'VERTICAL' }), 'Vertical 9:16');
+});
+
+test('file names over the API limit are left out of the upload request', () => {
+  assert.equal(uploadFileName('clip.mp4'), 'clip.mp4');
+  assert.equal(uploadFileName('a'.repeat(1020) + '.mp4'), 'a'.repeat(1020) + '.mp4');
+  assert.equal(uploadFileName('a'.repeat(1021) + '.mp4'), undefined);
+  assert.equal(uploadFileName(''), undefined);
+});
+
+test('only finished jobs can be deleted', () => {
+  assert.deepEqual(
+    ['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'].map((status) => isDeletable({ status })),
+    [false, false, true, true],
+  );
 });

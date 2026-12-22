@@ -16,6 +16,8 @@ export interface Job {
   sourceSizeBytes: number | null;
   outputSizeBytes: number | null;
   outputReady: boolean;
+  // Cleaned-up name of the uploaded file; null for older jobs (backend V15+).
+  sourceFileName?: string | null;
 }
 
 // OwnedJobQueryService.JobPage (no total count; use hasNext)
@@ -64,6 +66,19 @@ const statuses: Record<JobStatus, string> = {
 
 export const presetLabel = (preset: string) => presets[preset as VideoPreset] ?? preset;
 export const statusLabel = (status: string) => statuses[status as JobStatus] ?? status;
+
+// Main label for a job: the uploaded file's name, or the format for older jobs.
+export const jobTitle = (job: { sourceFileName?: string | null; preset: string }) =>
+  job.sourceFileName?.trim() || presetLabel(job.preset);
+
+// The API accepts names up to 1024 characters (it keeps 200). Longer names are left out
+// rather than cut, so the request can't fail with 400 because of the name.
+export const uploadFileName = (name: string) =>
+  name.length >= 1 && name.length <= 1024 ? name : undefined;
+
+// Only finished jobs can be deleted; queued/processing jobs are still using their files.
+export const isDeletable = (job: { status: string }) =>
+  job.status === 'COMPLETED' || job.status === 'FAILED';
 
 export const isActive = (job: { status: string }) =>
   job.status === 'PENDING' || job.status === 'PROCESSING';
