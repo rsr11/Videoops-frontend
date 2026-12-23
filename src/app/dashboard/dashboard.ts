@@ -13,11 +13,17 @@ import { RouterLink } from '@angular/router';
 import { Icon } from '../icons';
 import { JobList } from './job-list';
 import { autoRefresh } from '../workspace/auto-refresh';
+import { videoSeconds } from '../workspace/video-length';
 import { StorageError, WorkspaceApi, WorkspaceError } from '../workspace/workspace-api';
 import {
+  MAX_UPLOAD_BYTES,
+  blockedBy,
+  checkLength,
   checkVideo,
   formatBytes,
+  formatDuration,
   isActive,
+  limitText,
   presetLabel,
   uploadFileName,
   type Job,
@@ -42,8 +48,10 @@ function uploadProblem(error: unknown, phase: Phase) {
       return 'The upload was blocked or interrupted. Check your connection and try again.';
     return 'Storage refused the upload (the link may have expired). Please try again.';
   }
-  const status = error instanceof WorkspaceError ? error.status : 0;
+  const { status, code } = error instanceof WorkspaceError ? error : { status: 0, code: '' };
   if (status === 401) return ''; // Session ended; the redirect handles it.
+  if (limitText(code)) return limitText(code);
+  // An API without error codes (before V18):
   if (status === 429)
     return phase === 'starting'
       ? 'You’ve reached a job limit (daily, monthly or active). Check Usage, then try later.'
@@ -82,6 +90,21 @@ export class Dashboard {
   readonly uploadIssue = signal('');
   readonly notice = signal('');
   private uploadAbort?: AbortController;
+  private picked = 0;
+
+  readonly paused = computed(() => (this.usage()?.paused ? limitText('PAUSED') : ''));
+  // The limit that stops a new export right now, in words; '' when there is none.
+  readonly blocked = computed(() => {
+    const usage = this.usage();
+    return usage ? limitText(blockedBy(usage, this.file()?.size)) : '';
+  });
+  readonly videoRule = computed(() => {
+    const usage = this.usage();
+    const size = formatBytes(usage?.maxUploadBytes ?? MAX_UPLOAD_BYTES);
+    return usage?.maxVideoSeconds
+      ? `Up to ${formatDuration(usage.maxVideoSeconds)} and ${size}`
+      : `Up to ${size}`;
+  });
 
   readonly presetLabel = presetLabel;
   readonly formatBytes = formatBytes;
@@ -144,9 +167,16 @@ export class Dashboard {
     });
   }
 
-  choose(file?: File) {
+  async choose(file?: File) {
     if (!file) return;
-    const issue = checkVideo(file);
+    const pick = ++this.picked;
+    this.file.set(null);
+    let issue = checkVideo(file, this.usage()?.maxUploadBytes);
+    this.uploadIssue.set(issue);
+    if (issue) return;
+    const seconds = await videoSeconds(file);
+    if (pick !== this.picked) return; // Another file was chosen meanwhile.
+    issue = checkLength(seconds, this.usage()?.maxVideoSeconds);
     this.uploadIssue.set(issue);
     this.file.set(issue ? null : file);
   }
@@ -160,6 +190,10 @@ export class Dashboard {
     this.notice.set('');
     try {
       this.phase.set('requesting');
+      // Check the limits again first: another tab or device may have used them up.
+      const usage = await this.api.usage().catch(() => null);
+      if (usage) this.usage.set(usage);
+      if (this.blocked()) return void this.load(true);
       const ticket = await this.api.createUpload(file.size, uploadFileName(file.name));
       this.progress.set(0);
       this.phase.set('uploading');

@@ -18,6 +18,11 @@ export interface Job {
   outputReady: boolean;
   // Cleaned-up name of the uploaded file; null for older jobs (backend V15+).
   sourceFileName?: string | null;
+  // Why a FAILED job failed; the text is safe to show. null otherwise (backend V17+).
+  failureCode?: string | null;
+  failureReason?: string | null;
+  // When a finished job is deleted automatically; null while it's queued or processing (V18+).
+  expiresAt?: string | null;
 }
 
 // OwnedJobQueryService.JobPage (no total count; use hasNext)
@@ -41,6 +46,12 @@ export interface Usage {
   activeJobLimit: number;
   dailyUploadLimit: number;
   dailyUploadByteLimit: number;
+  // Backend V18+. Optional, so the page also works with an older API.
+  plan?: string;
+  maxVideoSeconds?: number;
+  maxUploadBytes?: number;
+  retentionDays?: number;
+  paused?: boolean;
 }
 
 // OwnedStorageService.DownloadResponse (pre-signed, short-lived S3 URL)
@@ -102,6 +113,60 @@ export function formatBytes(bytes: number | null | undefined) {
   return (value < 10 ? value.toFixed(1) : Math.round(value)) + '\u00a0' + units[unit];
 }
 
+// 120 -> "2 min", 90 -> "1 min 30 sec".
+export function formatDuration(seconds: number) {
+  const total = Math.round(seconds);
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  return [minutes ? minutes + '\u00a0min' : '', rest || !minutes ? rest + '\u00a0sec' : '']
+    .filter(Boolean)
+    .join(' ');
+}
+
+const plans: Record<string, string> = { FREE: 'Free', PRO: 'Pro', AGENCY: 'Agency' };
+export const planLabel = (plan: string) => plans[plan] ?? plan;
+
+// Why a job failed, in words for the user. '' for jobs that haven't failed.
+export const failureText = (job: { status: string; failureReason?: string | null }) =>
+  job.status === 'FAILED' ? job.failureReason?.trim() || 'This video couldn’t be converted.' : '';
+
+// How long a finished video stays available. '' when the API doesn't say.
+export function keptUntil(job: { expiresAt?: string | null }, now = Date.now()) {
+  const text = job.expiresAt ? formatDate(job.expiresAt) : '';
+  if (!text) return '';
+  return Date.parse(job.expiresAt!) <= now ? 'Being deleted soon' : 'Kept until ' + text;
+}
+
+// Error codes from the API (ApiException, QuotaRateFilter). '' for an unknown code.
+const limits: Record<string, string> = {
+  DAILY_JOBS: 'You’ve used all your conversions for today. They reset at midnight UTC.',
+  MONTHLY_JOBS: 'You’ve used all your conversions for this month. They reset on the 1st.',
+  ACTIVE_JOBS:
+    'You’re at your limit for conversions running at once. Wait for one to finish, then start this one.',
+  DAILY_UPLOADS: 'This would go over today’s upload limit. It resets at midnight UTC.',
+  SITE_BUSY: 'VideoOps has reached its conversion limit for today. Please try again tomorrow.',
+  UPLOAD_TOO_LARGE: 'This file is larger than your plan allows.',
+  PAUSED:
+    'New uploads and conversions are paused for now. You can still download and delete your videos.',
+  RATE_LIMIT_EXCEEDED: 'Too many requests. Wait a minute, then try again.',
+};
+export const limitText = (code: string) => limits[code] ?? '';
+
+// The limit that would stop a new upload of `size` bytes, as an API error code, or ''.
+// Checked before uploading, so nobody sends a whole video only to be refused afterwards.
+export function blockedBy(usage: Usage, size = 0) {
+  if (usage.paused) return 'PAUSED';
+  if (usage.jobsToday >= usage.dailyJobLimit) return 'DAILY_JOBS';
+  if (usage.jobsThisMonth >= usage.monthlyJobLimit) return 'MONTHLY_JOBS';
+  if (usage.activeJobs >= usage.activeJobLimit) return 'ACTIVE_JOBS';
+  if (
+    usage.uploadsToday >= usage.dailyUploadLimit ||
+    size > usage.dailyUploadByteLimit - usage.reservedUploadBytesToday
+  )
+    return 'DAILY_UPLOADS';
+  return '';
+}
+
 export function isJobPage(data: unknown): data is JobPage {
   const page = data as JobPage;
   return (
@@ -144,11 +209,18 @@ export interface CreatedJob {
   error: string | null;
 }
 
-// Same rule as the landing preview, plus the backend's size limit. '' means OK.
-export function checkVideo(file: { name: string; size: number }) {
+// Same rule as the landing preview, plus the plan's size limit. '' means OK.
+export function checkVideo(file: { name: string; size: number }, maxBytes = MAX_UPLOAD_BYTES) {
   if (!file.size || !/\.mp4$/i.test(file.name)) return 'Choose a non-empty MP4 file.';
-  if (file.size > MAX_UPLOAD_BYTES) return 'Videos can be up to 100 MB.';
+  if (file.size > maxBytes)
+    return `Videos can be up to ${formatBytes(maxBytes).replace('\u00a0', ' ')}.`;
   return '';
+}
+
+// '' when a video of this length is allowed. Allows half a second extra, like the server.
+export function checkLength(seconds: number | null, maxSeconds?: number) {
+  if (!seconds || !maxSeconds || seconds <= maxSeconds + 0.5) return '';
+  return `This video is ${formatDuration(seconds)} long. Your plan allows up to ${formatDuration(maxSeconds)}.`;
 }
 
 // Headers for the S3 PUT. The browser sets Host and Content-Length itself
