@@ -16,6 +16,11 @@
             }
             {{ formatDate(job.createdAt) }} · {{ formatBytes(job.sourceSizeBytes) }}
           </span>
+          @if (failureText(job)) {
+            <span class="meta failure">{{ failureText(job) }}</span>
+          } @else if (job.outputReady && keptUntil(job)) {
+            <span class="meta">{{ keptUntil(job) }}</span>
+          }
           @if (detailed()) {
             <span class="meta">
               Updated {{ formatDate(job.updatedAt) }}

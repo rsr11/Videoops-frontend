@@ -53,6 +53,14 @@ const usage = {
   dailyUploadLimit: 10,
   dailyUploadByteLimit: 524288000,
 };
+// What the API adds from V18 on (plans and limits).
+const plan = {
+  plan: 'FREE',
+  maxVideoSeconds: 120,
+  maxUploadBytes: 100 * 1024 * 1024,
+  retentionDays: 7,
+  paused: false,
+};
 const s3 =
   'https://videoops-test.s3.amazonaws.com/outputs/' + ready + '/vertical.mp4?X-Amz-Signature=x';
 
@@ -67,6 +75,9 @@ async function setup(context: BrowserContext) {
     expireNext: false,
     workspaceCalls: [] as { url: string; auth?: string; cookie?: string }[],
     uploadLimit: false,
+    usage: { ...usage } as typeof usage & Partial<typeof plan>,
+    refuseUpload: null as { status: number; code: string } | null,
+    refuseJob: null as { status: number; code: string } | null,
     s3Fail: false,
     s3Delay: 0,
     uploads: [] as { sizeBytes: number; fileName?: string }[],
@@ -104,6 +115,11 @@ async function setup(context: BrowserContext) {
     }
     if (req.method() === 'POST' && path === 'uploads') {
       if (state.uploadLimit) return route.fulfill({ status: 429, json: {} });
+      if (state.refuseUpload)
+        return route.fulfill({
+          status: state.refuseUpload.status,
+          json: { code: state.refuseUpload.code, message: 'x' },
+        });
       const body = req.postDataJSON();
       state.uploads.push(body);
       return route.fulfill({
@@ -121,6 +137,11 @@ async function setup(context: BrowserContext) {
       });
     }
     if (req.method() === 'POST' && path === 'jobs') {
+      if (state.refuseJob)
+        return route.fulfill({
+          status: state.refuseJob.status,
+          json: { code: state.refuseJob.code, message: 'x' },
+        });
       const body = req.postDataJSON();
       state.created.push(body);
       const id = 'a5b92b13-0000-4000-8000-0000000000bb';
@@ -138,7 +159,7 @@ async function setup(context: BrowserContext) {
         },
       });
     }
-    if (path === 'usage') return route.fulfill({ json: usage });
+    if (path === 'usage') return route.fulfill({ json: state.usage });
     if (path === 'jobs') {
       // Like OwnedJobQueryService.listJobs: optional status filter, page/size, hasNext.
       const status = url.searchParams.get('status');
@@ -683,4 +704,135 @@ test('sign out of all devices: rate limit is explained; an expired token is refr
   await expect(page).toHaveURL(/\/$/);
   expect(state.refreshes).toBe(1);
   expect(state.logoutAll).toEqual(['Bearer token-0', 'Bearer token-0', 'Bearer token-1']);
+});
+
+const start = (page: Page) => composer(page).getByRole('button', { name: 'Upload and convert' });
+const issue = (page: Page) => composer(page).getByRole('alert');
+
+test('plan: name, longest video and how long videos are kept', async ({ page, context }) => {
+  const state = await setup(context);
+  Object.assign(state.usage, plan);
+  await openDashboard(page);
+  await expect(page.getByRole('region', { name: 'Usage' })).toContainText(
+    'Videos are deleted 7 days after they’re converted.',
+  );
+  await page.getByRole('button', { name: 'New video' }).first().click();
+  await expect(composer(page)).toContainText(/Up to 2\smin and 100\sMB/);
+  await page.getByRole('link', { name: 'Account' }).click();
+  const limits = page.getByRole('region', { name: 'Plan limits' });
+  await expect(limits).toContainText(/Plan\s*Free/);
+  await expect(limits).toContainText(/Longest video\s*2\smin/);
+  await expect(limits).toContainText(/Videos kept for\s*7 days/);
+});
+
+test('a video over the plan’s length is refused before uploading', async ({ page, context }) => {
+  const state = await setup(context);
+  Object.assign(state.usage, plan, { maxVideoSeconds: 1 });
+  await openDashboard(page);
+  await page.getByRole('button', { name: 'New video' }).first().click();
+  const picker = composer(page).locator('input[type=file]');
+  await picker.setInputFiles('public/media/demo.mp4');
+  await expect(issue(page)).toContainText(/Your plan allows up to 1\ssec\./);
+  await expect(start(page)).toBeDisabled();
+
+  // A file the browser can't read may still be uploaded: the server checks it.
+  await picker.setInputFiles(clip);
+  await expect(start(page)).toBeEnabled();
+  await expect(issue(page)).toHaveCount(0);
+  expect(state.uploads).toHaveLength(0);
+});
+
+test('a used-up limit stops the export before anything is uploaded', async ({ page, context }) => {
+  const state = await setup(context);
+  Object.assign(state.usage, plan);
+  await openDashboard(page);
+  await chooseClip(page);
+  await expect(start(page)).toBeEnabled();
+  // Another device uses the last conversion of the day; this tab doesn't know yet.
+  state.usage.jobsToday = state.usage.dailyJobLimit;
+  await start(page).click();
+  await expect(issue(page)).toContainText('all your conversions for today');
+  await expect(start(page)).toBeDisabled();
+  expect(state.uploads).toHaveLength(0);
+});
+
+test('one conversion at a time: the next can start once the first is done', async ({
+  page,
+  context,
+}) => {
+  const state = await setup(context);
+  Object.assign(state.usage, plan, { activeJobs: 1, activeJobLimit: 1 });
+  await openDashboard(page);
+  await chooseClip(page);
+  await expect(issue(page)).toContainText('conversions running at once');
+  await expect(start(page)).toBeDisabled();
+  state.usage.activeJobs = 0;
+  state.jobs = [job(ready, 'VERTICAL', 'COMPLETED', true)];
+  // The dashboard refreshes by itself while a job is running.
+  await expect(start(page)).toBeEnabled({ timeout: 12000 });
+  await expect(issue(page)).toHaveCount(0);
+});
+
+test('limits the API reports get their own message', async ({ page, context }) => {
+  const state = await setup(context);
+  Object.assign(state.usage, plan);
+  await openDashboard(page);
+  await chooseClip(page);
+  for (const [code, status, text] of [
+    ['DAILY_UPLOADS', 429, 'today’s upload limit'],
+    ['UPLOAD_TOO_LARGE', 400, 'larger than your plan allows'],
+    ['PAUSED', 503, 'paused for now'],
+    ['RATE_LIMIT_EXCEEDED', 429, 'Too many requests'],
+  ] as const) {
+    state.refuseUpload = { status, code };
+    await start(page).click();
+    await expect(issue(page)).toContainText(text);
+  }
+  state.refuseUpload = null;
+  state.refuseJob = { status: 429, code: 'SITE_BUSY' };
+  await start(page).click();
+  await expect(issue(page)).toContainText('reached its conversion limit for today');
+});
+
+test('while paused, new exports are off but downloads and deletes stay', async ({
+  page,
+  context,
+}) => {
+  const state = await setup(context);
+  Object.assign(state.usage, plan, { paused: true });
+  await openDashboard(page);
+  await expect(page.getByText('New uploads and conversions are paused')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New video' }).first()).toBeDisabled();
+  await expect(jobs(page).getByRole('button', { name: /^Download/ })).toBeEnabled();
+  await expect(jobs(page).getByRole('button', { name: /^Delete/ })).toBeEnabled();
+  state.usage.paused = false;
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(page.getByText('New uploads and conversions are paused')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New video' }).first()).toBeEnabled();
+});
+
+test('failed jobs say why, ready ones say how long they are kept', async ({ page, context }) => {
+  const state = await setup(context);
+  const reason = 'This video is longer than your plan allows. Upload a shorter video.';
+  const later = new Date(Date.now() + 5 * 86400000).toISOString();
+  state.jobs = [
+    { ...job(ready, 'VERTICAL', 'COMPLETED', true, 'ready.mp4'), expiresAt: later },
+    {
+      ...job(running, 'SQUARE', 'FAILED', false, 'long.mp4'),
+      failureCode: 'VIDEO_TOO_LONG',
+      failureReason: reason,
+      expiresAt: later,
+    },
+  ];
+  await openDashboard(page);
+  const check = async (list: ReturnType<typeof jobs>) => {
+    const done = list.getByRole('listitem').filter({ hasText: 'ready.mp4' });
+    await expect(done).toContainText('Kept until');
+    const failed = list.getByRole('listitem').filter({ hasText: 'long.mp4' });
+    await expect(failed).toContainText(reason);
+    await expect(failed).not.toContainText('Kept until');
+  };
+  await check(jobs(page));
+  await page.getByRole('link', { name: 'View all' }).click();
+  await check(history(page));
 });

@@ -36,6 +36,7 @@ async function setup(context: BrowserContext) {
     active: false,
     deny: false,
     conflict: false,
+    full: false,
     offline: false,
     refreshing: 0,
     overlap: false,
@@ -73,6 +74,7 @@ async function setup(context: BrowserContext) {
       expect(req.postDataJSON()).toEqual({ nonce: state.nonce, idToken: 'test.' + state.nonce });
       if (state.deny) return reject();
       if (state.conflict) return response({}, 409);
+      if (state.full) return response({ code: 'SIGNUPS_CLOSED', message: 'x' }, 403);
       state.active = true;
       return grant();
     }
@@ -150,6 +152,14 @@ test('existing password account stays separate', async ({ page, context }) => {
   await expect(page.getByRole('alert')).toContainText('linked automatically');
   expect(state.me).toBe(0);
   await expect(account(page)).toHaveText('Sign in');
+});
+
+test('a full beta is explained to new visitors', async ({ page, context }) => {
+  const state = await setup(context);
+  state.full = true;
+  await signIn(page);
+  await expect(page.getByRole('alert')).toContainText('New sign-ups are closed for now');
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
 
 test('rotation is serialized across tabs and logout clears both', async ({ page, context }) => {

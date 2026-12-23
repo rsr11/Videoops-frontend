@@ -3,10 +3,12 @@ import { Icon } from '../icons';
 import { ConfirmDialog } from './confirm-dialog';
 import { WorkspaceApi, WorkspaceError } from '../workspace/workspace-api';
 import {
+  failureText,
   formatBytes,
   formatDate,
   isDeletable,
   jobTitle,
+  keptUntil,
   presetLabel,
   statusLabel,
   type Job,
@@ -45,6 +47,8 @@ export class JobList {
   readonly formatBytes = formatBytes;
   readonly formatDate = formatDate;
   readonly jobTitle = jobTitle;
+  readonly failureText = failureText;
+  readonly keptUntil = keptUntil;
 
   async download(job: Job) {
     if (this.downloading()) return;

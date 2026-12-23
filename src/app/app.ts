@@ -97,15 +97,15 @@ export class App implements AfterViewInit, OnDestroy {
     ],
     [
       'Is VideoOps free?',
-      'Yes. Sign in with Google and convert videos for free, within the daily and monthly limits shown on your Account page.',
+      'Yes, during the beta. Sign in with Google and convert videos for free, within the daily and monthly limits shown on your Account page.',
     ],
     [
       'What can I upload?',
-      'MP4 videos up to 100 MB each. You choose one format per export, and you can start another export for a different format.',
+      'MP4 videos up to 2 minutes and 100 MB each. You choose one format per export, and you can start another export for a different format.',
     ],
     [
       'Where do I download my video?',
-      'In your dashboard. When a job shows Ready, use its Download button. The preview on this page only shows the crop; it doesn’t upload anything.',
+      'In your dashboard. When a job shows Ready, use its Download button. Videos are kept for 7 days, so download yours before then. The preview on this page only shows the crop; it doesn’t upload anything.',
     ],
     [
       'Who can see my videos?',
@@ -113,7 +113,7 @@ export class App implements AfterViewInit, OnDestroy {
     ],
     [
       'How do I delete my videos or my account?',
-      'Delete any finished job from your dashboard. This removes the converted video, and your original once no other format uses it. To delete your account, email us from the Contact page.',
+      'Delete any finished job from your dashboard. This removes the converted video, and your original once no other format uses it. Anything you don’t delete is removed automatically after 7 days. To delete your account, email us from the Contact page.',
     ],
   ];
   open(panel: Panel = 'Preview your video', format = this.demo().selected()) {

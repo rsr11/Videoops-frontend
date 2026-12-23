@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { errorCode } from '../api-error';
 import { Session } from '../auth/session';
 import {
   isCreatedJob,
@@ -16,8 +17,12 @@ import {
   type VideoPreset,
 } from './workspace.models';
 
+// code is the API's own error code (see limitText in workspace.models.ts), or ''.
 export class WorkspaceError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly code = '',
+  ) {
     super('Workspace request failed');
   }
 }
@@ -107,7 +112,7 @@ export class WorkspaceApi {
       await this.session.restore();
       response = await this.send(method, path, body);
     }
-    if (!response.ok) throw new WorkspaceError(response.status);
+    if (!response.ok) throw new WorkspaceError(response.status, await errorCode(response));
     const data: unknown = response.status === 204 ? null : await response.json();
     if (!valid(data)) throw new WorkspaceError(502);
     return data;

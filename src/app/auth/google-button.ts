@@ -22,6 +22,19 @@ interface IdentityServices {
   ): void;
 }
 
+const TOO_MANY = 'Too many sign-in attempts. Wait a minute, then try again.';
+
+function signInProblem(error: unknown) {
+  const { status, code } = error instanceof AuthFailure ? error : { status: 0, code: '' };
+  if (code === 'SIGNUPS_CLOSED')
+    return 'New sign-ups are closed for now because the beta is full. If you already have an account, sign in with the same Gmail address.';
+  if (status === 409)
+    return 'This account can’t be linked automatically. Try a different Gmail account.';
+  if (status === 401) return 'Google sign-in was rejected or expired. Please try again.';
+  if (status === 429) return TOO_MANY;
+  return 'We couldn’t verify your account. Check the API and try again.';
+}
+
 @Component({
   selector: 'vo-google-button',
   template: `
@@ -115,7 +128,9 @@ export class GoogleButton implements OnInit, OnDestroy {
       this.fail(
         e instanceof AuthFailure && e.status === 403
           ? 'Sign-in was blocked. Check the local origin and proxy settings.'
-          : 'Can’t reach VideoOps sign-in. Start the API on port 8080 and try again.',
+          : e instanceof AuthFailure && e.status === 429
+            ? TOO_MANY
+            : 'Can’t reach VideoOps sign-in. Start the API on port 8080 and try again.',
       );
     }
   }
@@ -167,13 +182,7 @@ export class GoogleButton implements OnInit, OnDestroy {
       await this.session.signIn(idToken, challenge.nonce);
     } catch (e) {
       if (attempt !== this.attempt) return;
-      this.fail(
-        e instanceof AuthFailure && e.status === 409
-          ? 'This account can’t be linked automatically. Try a different Gmail account.'
-          : e instanceof AuthFailure && e.status === 401
-            ? 'Google sign-in was rejected or expired. Please try again.'
-            : 'We couldn’t verify your account. Check the API and try again.',
-      );
+      this.fail(signInProblem(e));
     }
   }
 

@@ -18,6 +18,11 @@ const job = (n: number, status: string) => ({
   outputSizeBytes: status === 'COMPLETED' ? 2 * 1024 * 1024 : null,
   outputReady: status === 'COMPLETED',
   sourceFileName: 'a-long-product-video-name-for-the-summer-sale.mp4',
+  failureReason:
+    status === 'FAILED'
+      ? 'This video couldn’t be read. Check that it’s a valid MP4 file with a video track.'
+      : null,
+  expiresAt: '2099-12-26T09:31:00Z',
 });
 const usage = {
   utcDay: '2026-12-19',
@@ -31,6 +36,11 @@ const usage = {
   activeJobLimit: 3,
   dailyUploadLimit: 10,
   dailyUploadByteLimit: 524288000,
+  plan: 'FREE',
+  maxVideoSeconds: 120,
+  maxUploadBytes: 100 * 1024 * 1024,
+  retentionDays: 7,
+  paused: false,
 };
 
 // Starts signed in: the app sees the session hint and refreshes.

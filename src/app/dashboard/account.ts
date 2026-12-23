@@ -2,7 +2,13 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { Session } from '../auth/session';
 import { ConfirmDialog } from './confirm-dialog';
 import { WorkspaceApi } from '../workspace/workspace-api';
-import { MAX_UPLOAD_BYTES, formatBytes, type Usage } from '../workspace/workspace.models';
+import {
+  MAX_UPLOAD_BYTES,
+  formatBytes,
+  formatDuration,
+  planLabel,
+  type Usage,
+} from '../workspace/workspace.models';
 
 const memberSince = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' });
 
@@ -30,12 +36,17 @@ export class Account {
     const u = this.usage();
     if (!u) return [];
     return [
+      ...(u.plan ? [{ label: 'Plan', value: planLabel(u.plan) }] : []),
       { label: 'Jobs per day', value: String(u.dailyJobLimit) },
       { label: 'Jobs per month', value: String(u.monthlyJobLimit) },
       { label: 'Jobs running at once', value: String(u.activeJobLimit) },
       { label: 'Uploads per day', value: String(u.dailyUploadLimit) },
       { label: 'Upload data per day', value: formatBytes(u.dailyUploadByteLimit) },
-      { label: 'Largest video', value: formatBytes(MAX_UPLOAD_BYTES) },
+      ...(u.maxVideoSeconds
+        ? [{ label: 'Longest video', value: formatDuration(u.maxVideoSeconds) }]
+        : []),
+      { label: 'Largest video', value: formatBytes(u.maxUploadBytes ?? MAX_UPLOAD_BYTES) },
+      ...(u.retentionDays ? [{ label: 'Videos kept for', value: u.retentionDays + ' days' }] : []),
     ];
   });
 

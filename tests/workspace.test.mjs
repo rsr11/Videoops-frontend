@@ -1,14 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  blockedBy,
+  checkLength,
   checkVideo,
+  failureText,
   formatBytes,
   formatDate,
+  formatDuration,
   isActive,
   isDeletable,
   isCreatedJob,
   isUploadTicket,
   jobTitle,
+  keptUntil,
+  limitText,
+  planLabel,
   uploadFileName,
   uploadHeaders,
   isDownloadLink,
@@ -123,4 +130,92 @@ test('only finished jobs can be deleted', () => {
     ['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'].map((status) => isDeletable({ status })),
     [false, false, true, true],
   );
+});
+
+const plain = (text) => text.replaceAll('\u00a0', ' ');
+
+test('the size and length limits come from the plan', () => {
+  const mb = 1024 * 1024;
+  assert.equal(checkVideo({ name: 'a.mp4', size: 51 * mb }, 50 * mb), 'Videos can be up to 50 MB.');
+  assert.deepEqual([45, 60, 90, 120, 600].map(formatDuration).map(plain), [
+    '45 sec',
+    '1 min',
+    '1 min 30 sec',
+    '2 min',
+    '10 min',
+  ]);
+  assert.equal(checkLength(120.4, 120), '');
+  assert.equal(
+    plain(checkLength(150, 120)),
+    'This video is 2 min 30 sec long. Your plan allows up to 2 min.',
+  );
+  // Just over the limit must not read "2 min long, up to 2 min".
+  assert.equal(
+    plain(checkLength(120.6, 120)),
+    'This video is 2 min 1 sec long. Your plan allows up to 2 min.',
+  );
+  // Unknown length or limit: the server decides.
+  assert.equal(checkLength(null, 120), '');
+  assert.equal(checkLength(500, undefined), '');
+  assert.equal(plain(formatDuration(119.7)), '2 min');
+});
+
+test('a limit that is used up is found before uploading', () => {
+  const usage = {
+    jobsToday: 0,
+    dailyJobLimit: 5,
+    jobsThisMonth: 0,
+    monthlyJobLimit: 30,
+    activeJobs: 0,
+    activeJobLimit: 1,
+    uploadsToday: 0,
+    dailyUploadLimit: 10,
+    reservedUploadBytesToday: 0,
+    dailyUploadByteLimit: 500,
+  };
+  assert.equal(blockedBy(usage, 500), '');
+  assert.equal(blockedBy({ ...usage, paused: true, jobsToday: 5 }), 'PAUSED');
+  assert.equal(blockedBy({ ...usage, jobsToday: 5 }), 'DAILY_JOBS');
+  assert.equal(blockedBy({ ...usage, jobsThisMonth: 30 }), 'MONTHLY_JOBS');
+  assert.equal(blockedBy({ ...usage, activeJobs: 1 }), 'ACTIVE_JOBS');
+  assert.equal(blockedBy({ ...usage, uploadsToday: 10 }), 'DAILY_UPLOADS');
+  assert.equal(blockedBy({ ...usage, reservedUploadBytesToday: 100 }, 401), 'DAILY_UPLOADS');
+});
+
+test('every limit code from the API has its own text', () => {
+  const codes = [
+    'DAILY_JOBS',
+    'MONTHLY_JOBS',
+    'ACTIVE_JOBS',
+    'DAILY_UPLOADS',
+    'SITE_BUSY',
+    'UPLOAD_TOO_LARGE',
+    'PAUSED',
+    'RATE_LIMIT_EXCEEDED',
+  ];
+  const texts = codes.map(limitText);
+  assert.ok(texts.every(Boolean));
+  assert.equal(new Set(texts).size, codes.length);
+  assert.equal(limitText('SOMETHING_NEW'), '');
+});
+
+test('failed jobs say why; finished ones say how long they are kept', () => {
+  assert.equal(failureText({ status: 'FAILED', failureReason: 'Too long.' }), 'Too long.');
+  assert.equal(failureText({ status: 'FAILED' }), 'This video couldn’t be converted.');
+  assert.equal(failureText({ status: 'COMPLETED', failureReason: null }), '');
+  const expiresAt = '2026-12-30T10:00:00Z';
+  const at = Date.parse(expiresAt);
+  assert.equal(keptUntil({ expiresAt }, at - 1), 'Kept until ' + formatDate(expiresAt));
+  assert.equal(keptUntil({ expiresAt }, at), 'Being deleted soon');
+  assert.equal(keptUntil({ expiresAt: null }), '');
+  assert.equal(keptUntil({}), '');
+});
+
+test('plans have readable names', () => {
+  assert.deepEqual(['FREE', 'PRO', 'AGENCY', 'OTHER'].map(planLabel), [
+    'Free',
+    'Pro',
+    'Agency',
+    'OTHER',
+  ]);
 });

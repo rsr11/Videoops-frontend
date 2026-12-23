@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { errorCode } from '../api-error';
 
 export interface User {
   userId: string;
@@ -17,7 +18,10 @@ export interface Grant {
 }
 
 export class AuthFailure extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly code = '',
+  ) {
     super('Authentication request failed');
   }
 }
@@ -39,7 +43,7 @@ export class AuthApi {
       signal: AbortSignal.timeout(15000),
     };
     const response = await fetch('/api/v1/auth/' + path, options);
-    if (!response.ok) throw new AuthFailure(response.status);
+    if (!response.ok) throw new AuthFailure(response.status, await errorCode(response));
     return response.status === 204 ? null : response.json();
   }
 

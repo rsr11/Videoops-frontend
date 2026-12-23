@@ -6,7 +6,7 @@
     </div>
     <div class="actions">
       @if (!composing()) {
-        <button class="pill lime new" (click)="compose()">
+        <button class="pill lime new" (click)="compose()" [disabled]="!!paused()">
           New video <vo-icon name="upload" />
         </button>
       }
@@ -17,6 +17,9 @@
   </div>
   @if (problem()) {
     <p class="problem" role="alert">{{ problem() }}</p>
+  }
+  @if (paused()) {
+    <p class="problem" role="status">{{ paused() }}</p>
   }
   @if (notice()) {
     <p class="notice" role="status"><vo-icon name="check" /> {{ notice() }}</p>
@@ -54,7 +57,7 @@
             } @else {
               <span class="job">
                 <strong>Choose an MP4</strong>
-                <span class="meta">Up to 100 MB</span>
+                <span class="meta">{{ videoRule() }}</span>
               </span>
             }
           </button>
@@ -81,6 +84,8 @@
       </div>
       @if (uploadIssue()) {
         <p class="upload-issue" role="alert">{{ uploadIssue() }}</p>
+      } @else if (blocked() && phase() === 'idle') {
+        <p class="upload-issue" role="alert">{{ blocked() }}</p>
       }
       <div class="composer-foot">
         @switch (phase()) {
@@ -105,7 +110,7 @@
             <span class="meta">Starting your job…</span>
           }
           @default {
-            <button class="pill lime" (click)="start()" [disabled]="!file()">
+            <button class="pill lime" (click)="start()" [disabled]="!file() || !!blocked()">
               Upload and convert <vo-icon name="arrow" />
             </button>
           }
@@ -116,7 +121,7 @@
   <div class="grid">
     <section class="usage" aria-labelledby="usage-title">
       <h2 id="usage-title"><img src="mark.svg" alt="" />Usage</h2>
-      @if (usage()) {
+      @if (usage(); as u) {
         <dl class="meters">
           @for (m of meters(); track m.label) {
             <div>
@@ -131,7 +136,12 @@
             </div>
           }
         </dl>
-        <p class="note">Daily limits reset at midnight UTC.</p>
+        <p class="note">
+          Daily limits reset at midnight UTC.
+          @if (u.retentionDays) {
+            Videos are deleted {{ u.retentionDays }} days after they’re converted.
+          }
+        </p>
       } @else if (loading()) {
         <div class="skeleton" role="status" aria-label="Loading">
           <span></span><span></span><span></span>
@@ -157,7 +167,7 @@
     </section>
   </div>
   @if (!composing()) {
-    <button class="pill lime floating" (click)="compose()">
+    <button class="pill lime floating" (click)="compose()" [disabled]="!!paused()">
       New video <vo-icon name="upload" />
     </button>
   }

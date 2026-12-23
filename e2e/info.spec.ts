@@ -50,7 +50,7 @@ test('privacy and terms name the owner and give the contact email', async ({ pag
     await expect(page.getByText('Rajeshwar Singh').first()).toBeVisible();
     const link = page.getByRole('link', { name: email }).first();
     await expect(link).toHaveAttribute('href', new RegExp('^mailto:' + email + '\\?subject='));
-    await expect(page.getByText(/Last updated 22 December 2026/)).toBeVisible();
+    await expect(page.getByText(/Last updated 23 December 2026/)).toBeVisible();
   }
 });
 
