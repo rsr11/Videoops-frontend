@@ -193,9 +193,44 @@ h2 {
   opacity: 0.55;
   cursor: default;
 }
+.queue {
+  max-height: 380px;
+  margin: 18px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.queue li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 6px 8px 14px;
+  border-top: 1px solid var(--line);
+}
+.queue li.current {
+  background: var(--selected);
+}
+.queue .filename {
+  font-weight: 650;
+}
+.queue vo-icon {
+  margin-right: 12px;
+}
+.queue .close {
+  flex: none;
+}
+.queue .close vo-icon {
+  margin: 0;
+}
 .upload-issue {
   margin-top: 16px;
   color: var(--danger);
+  /* One line per video when several have a problem. */
+  white-space: pre-line;
+}
+.plan {
+  margin-right: auto;
 }
 .composer-foot {
   display: flex;
@@ -354,6 +389,9 @@ h2 {
   }
   .preset {
     font-size: 13px;
+  }
+  .composer-foot:has(.plan) {
+    flex-wrap: wrap;
   }
   .composer-foot .pill {
     width: 100%;

@@ -136,7 +136,7 @@ export class Session implements OnDestroy {
           this.expired.set(true);
           this.notice.set('Your session has expired. Sign in again.');
         } else {
-          this.notice.set('Could not restore your session. Check the API and retry.');
+          this.notice.set('Could not restore your session. Check your connection and retry.');
         }
       })
       .finally(() => {
@@ -175,7 +175,7 @@ export class Session implements OnDestroy {
       this.channel?.postMessage('logout');
     } catch {
       this.channel?.postMessage('logout-pending');
-      this.notice.set('Sign-out could not be confirmed. Reconnect to the API and retry.');
+      this.notice.set('Sign-out could not be confirmed. Check your connection and retry.');
     } finally {
       this.busy.set(false);
     }

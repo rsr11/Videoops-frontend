@@ -183,6 +183,19 @@ header {
 .brand img {
   width: 1.28em;
 }
+.brand .beta {
+  padding: 3px 8px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--on-tint);
+  background: var(--tint);
+}
+.hero .free {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 nav {
   position: absolute;
   left: 50%;
@@ -926,6 +939,9 @@ button:disabled {
   cursor: wait;
 }
 @media (max-width: 420px) {
+  .brand .beta {
+    display: none;
+  }
   header .brand {
     font-size: 21px;
   }

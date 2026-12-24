@@ -50,7 +50,7 @@ test('privacy and terms name the owner and give the contact email', async ({ pag
     await expect(page.getByText('Rajeshwar Singh').first()).toBeVisible();
     const link = page.getByRole('link', { name: email }).first();
     await expect(link).toHaveAttribute('href', new RegExp('^mailto:' + email + '\\?subject='));
-    await expect(page.getByText(/Last updated 23 December 2026/)).toBeVisible();
+    await expect(page.getByText(/Last updated 24 December 2026/)).toBeVisible();
   }
 });
 
@@ -89,5 +89,5 @@ test('signed-out header links to sign-in, and the pages fit every width', async 
 test('the old pop-ups are gone: footer items are links, not buttons', async ({ page }) => {
   await page.goto('/');
   await expect(footer(page).getByRole('button')).toHaveCount(0);
-  await expect(footer(page).getByRole('link')).toHaveCount(4);
+  await expect(footer(page).getByRole('link')).toHaveCount(5);
 });

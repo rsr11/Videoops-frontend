@@ -1,6 +1,8 @@
 @if (session.user(); as user) {
   <header class="wrap bar">
-    <a class="brand" routerLink="/"><img src="mark.svg" alt="" />VideoOps</a>
+    <a class="brand" routerLink="/"
+      ><img src="mark.svg" alt="" />VideoOps<span class="beta">Beta</span></a
+    >
     <nav class="tabs" aria-label="Workspace">
       <a
         routerLink="/dashboard"
@@ -21,6 +23,10 @@
       <button class="signout" (click)="logout()" [disabled]="session.busy()">Sign out</button>
     </div>
   </header>
+  <p class="wrap beta-bar">
+    VideoOps is in beta.
+    <a routerLink="/plans" fragment="feedback">Tell us what to improve</a>
+  </p>
   <router-outlet />
   <vo-site-footer />
 }

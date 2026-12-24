@@ -1,8 +1,11 @@
 <a href="#content" class="skip">Skip to content</a>
 <header class="wrap landing">
-  <a class="brand" href="#top" (click)="menu.set(false)"><img src="mark.svg" alt="" />VideoOps</a>
+  <a class="brand" href="#top" (click)="menu.set(false)"
+    ><img src="mark.svg" alt="" />VideoOps<span class="beta">Beta</span></a
+  >
   <nav id="nav" aria-label="Main" [class.open]="menu()" (click)="menu.set(false)">
     <a href="#how">How it works</a><a href="#formats">Formats</a>
+    <a routerLink="/plans">Plans</a>
     <a class="mobile" href="#studio">Studio</a><a class="mobile" href="#faq">FAQ</a>
   </nav>
   <div class="header-actions">
@@ -45,7 +48,10 @@
   }
   <section class="wrap hero" aria-label="Video format preview">
     <h1>One video. <em class="stroke">Every format.</em></h1>
-    <p>See what stays in frame before you export.</p>
+    <p>
+      See what stays in frame before you export.
+      <a class="free" routerLink="/plans">Free during the beta.</a>
+    </p>
     <button class="pill lime" (click)="start()">
       {{ session.user() ? 'Preview your video' : 'Start converting for free' }}
       <vo-icon name="arrow" />

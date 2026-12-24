@@ -1,0 +1,141 @@
+.card {
+  border: 1px solid var(--line);
+  border-radius: clamp(18px, 2vw, 30px);
+  padding: clamp(22px, 2.4vw, 34px);
+}
+.plans {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  gap: clamp(16px, 2vw, 28px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plans .card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.now {
+  border: 2px solid var(--lime);
+  background: var(--selected);
+}
+.tag {
+  padding: 5px 12px;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 650;
+  background: var(--fill);
+}
+.now .tag {
+  color: var(--on-lime);
+  background: var(--lime);
+}
+h2 {
+  margin: 16px 0 6px;
+  font-size: clamp(26px, 2.3vw, 36px);
+  letter-spacing: -0.055em;
+  text-align: left;
+}
+.card p,
+.card li {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: normal;
+  color: var(--text);
+}
+.plans ul {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 26px;
+  padding: 0;
+  list-style: none;
+}
+.plans ul li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.plans vo-icon {
+  position: relative;
+  top: 2px;
+}
+.card .pill {
+  margin-top: auto;
+  font-size: 17px;
+  padding: 0.6em 1.4em;
+}
+.card .soon {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: auto;
+  font-weight: 620;
+  color: var(--muted);
+}
+.fine {
+  margin-top: 20px;
+  max-width: 75ch;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* Feedback: the dark "VideoOps Studio" panel. */
+.feedback {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: clamp(24px, 4vw, 72px);
+  align-items: center;
+  margin-top: clamp(28px, 3.4vw, 52px);
+  border-color: var(--panel);
+  color: white;
+  background: var(--panel);
+  scroll-margin-top: 96px;
+}
+.feedback h2 {
+  margin-top: 0;
+}
+.feedback p,
+.feedback li {
+  color: var(--panel-muted);
+}
+.feedback ul {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding-left: 1.2em;
+  list-style: disc;
+}
+.feedback li {
+  color: white;
+}
+.send {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.send strong {
+  font-weight: 620;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.other {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 620;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 1000px) {
+  .plans,
+  .feedback {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 730px) {
+  .card .pill {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -32,7 +32,7 @@ function signInProblem(error: unknown) {
     return 'This account can’t be linked automatically. Try a different Gmail account.';
   if (status === 401) return 'Google sign-in was rejected or expired. Please try again.';
   if (status === 429) return TOO_MANY;
-  return 'We couldn’t verify your account. Check the API and try again.';
+  return 'We couldn’t verify your account. Please try again.';
 }
 
 @Component({
@@ -48,9 +48,7 @@ function signInProblem(error: unknown) {
         and try again.
       </p>
     } @else {
-      <p>
-        Choose a verified &#64;gmail.com address. This build supports personal Gmail accounts only.
-      </p>
+      <p>Use your personal &#64;gmail.com account. Other Google accounts don’t work yet.</p>
       @if (challenge()) {
         <iframe
           title="Continue with Google"
@@ -127,10 +125,10 @@ export class GoogleButton implements OnInit, OnDestroy {
       if (attempt !== this.attempt) return;
       this.fail(
         e instanceof AuthFailure && e.status === 403
-          ? 'Sign-in was blocked. Check the local origin and proxy settings.'
+          ? 'Sign-in was blocked. Refresh the page and try again.'
           : e instanceof AuthFailure && e.status === 429
             ? TOO_MANY
-            : 'Can’t reach VideoOps sign-in. Start the API on port 8080 and try again.',
+            : 'Can’t reach VideoOps right now. Check your connection and try again.',
       );
     }
   }

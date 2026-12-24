@@ -5,7 +5,7 @@
       <p class="lede">Track your exports and download them when they’re ready.</p>
     </div>
     <div class="actions">
-      @if (!composing()) {
+      @if (!batch.open()) {
         <button class="pill lime new" (click)="compose()" [disabled]="!!paused()">
           New video <vo-icon name="upload" />
         </button>
@@ -21,18 +21,18 @@
   @if (paused()) {
     <p class="problem" role="status">{{ paused() }}</p>
   }
-  @if (notice()) {
-    <p class="notice" role="status"><vo-icon name="check" /> {{ notice() }}</p>
+  @if (batch.notice()) {
+    <p class="notice" role="status"><vo-icon name="check" /> {{ batch.notice() }}</p>
   }
-  @if (composing()) {
+  @if (batch.open()) {
     <section #composer class="composer" aria-labelledby="new-title">
       <div class="composer-head">
         <h2 id="new-title">New export</h2>
         <button
           class="close"
           aria-label="Close new export"
-          (click)="composing.set(false)"
-          [disabled]="phase() !== 'idle'"
+          (click)="batch.open.set(false)"
+          [disabled]="batch.running()"
         >
           <vo-icon name="close" />
         </button>
@@ -41,39 +41,41 @@
         #picker
         type="file"
         accept=".mp4,video/mp4"
+        multiple
         hidden
-        (change)="choose(picker.files?.[0]); picker.value = ''"
+        (change)="choose(picker)"
       />
       <div class="choices">
         <div class="choice">
-          <span class="label">1. Video</span>
-          <button class="drop" (click)="picker.click()" [disabled]="phase() !== 'idle'">
+          <span class="label">1. Videos</span>
+          <button
+            class="drop"
+            (click)="picker.click()"
+            [disabled]="batch.running() || batch.checking()"
+          >
             <span class="format" aria-hidden="true"><vo-icon name="upload" /></span>
-            @if (file(); as f) {
-              <span class="job">
-                <strong class="filename">{{ f.name }}</strong>
-                <span class="meta">{{ formatBytes(f.size) }} · Change file</span>
-              </span>
-            } @else {
-              <span class="job">
-                <strong>Choose an MP4</strong>
-                <span class="meta">{{ videoRule() }}</span>
-              </span>
-            }
+            <span class="job">
+              <strong>
+                @if (batch.checking()) {
+                  Checking…
+                } @else {
+                  {{ batch.items().length ? 'Add more videos' : 'Choose MP4 videos' }}
+                }
+              </strong>
+              <span class="meta">{{ videoRule() }}</span>
+            </span>
           </button>
         </div>
         <fieldset class="choice">
-          <legend class="label">2. Format</legend>
+          <legend class="label">2. Formats (one or more)</legend>
           <div class="presets">
             @for (p of presets; track p) {
-              <label class="preset" [class.on]="preset() === p">
+              <label class="preset" [class.on]="batch.presets().includes(p)">
                 <input
-                  type="radio"
-                  name="preset"
-                  [value]="p"
-                  [checked]="preset() === p"
-                  (change)="preset.set(p)"
-                  [disabled]="phase() !== 'idle'"
+                  type="checkbox"
+                  [checked]="batch.presets().includes(p)"
+                  (change)="batch.toggle(p)"
+                  [disabled]="batch.running()"
                 />
                 <span class="ratio" [attr.data-preset]="p" aria-hidden="true"></span>
                 {{ presetLabel(p) }}
@@ -82,38 +84,57 @@
           </div>
         </fieldset>
       </div>
-      @if (uploadIssue()) {
-        <p class="upload-issue" role="alert">{{ uploadIssue() }}</p>
-      } @else if (blocked() && phase() === 'idle') {
-        <p class="upload-issue" role="alert">{{ blocked() }}</p>
+      @if (batch.items().length) {
+        <ul class="queue" aria-label="Chosen videos">
+          @for (item of batch.items(); track item.id) {
+            <li [class.current]="batch.running() && item.state !== 'waiting'">
+              <span class="job">
+                <span class="filename" [attr.title]="item.file.name">{{ item.file.name }}</span>
+                <span class="meta">{{ itemText(item) }}</span>
+              </span>
+              @if (item.state === 'done') {
+                <vo-icon name="check" />
+              } @else if (!batch.running()) {
+                <button
+                  class="close"
+                  (click)="batch.remove(item.id)"
+                  [attr.aria-label]="'Remove ' + item.file.name"
+                >
+                  <vo-icon name="close" />
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+      @if (batch.issue()) {
+        <p class="upload-issue" role="alert">{{ batch.issue() }}</p>
+      }
+      @if (batch.blocked() && !batch.running() && !batch.issue().includes(batch.blocked())) {
+        <p class="upload-issue" role="status">{{ batch.blocked() }}</p>
       }
       <div class="composer-foot">
-        @switch (phase()) {
-          @case ('uploading') {
-            <div
-              class="progress"
-              role="progressbar"
-              aria-label="Upload progress"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              [attr.aria-valuenow]="percent()"
-            >
-              <span [style.width.%]="percent()"></span>
-            </div>
-            <span class="meta">Uploading… {{ percent() }}%</span>
-            <button class="text-button" (click)="cancel()">Cancel</button>
-          }
-          @case ('requesting') {
-            <span class="meta">Preparing upload…</span>
-          }
-          @case ('starting') {
-            <span class="meta">Starting your job…</span>
-          }
-          @default {
-            <button class="pill lime" (click)="start()" [disabled]="!file() || !!blocked()">
-              Upload and convert <vo-icon name="arrow" />
-            </button>
-          }
+        @if (batch.running()) {
+          <div
+            class="progress"
+            role="progressbar"
+            aria-label="Upload progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="percent()"
+          >
+            <span [style.width.%]="percent()"></span>
+          </div>
+          <button class="text-button" (click)="batch.cancel()">Cancel</button>
+        } @else {
+          <span class="meta plan">{{ batch.blocked() ? '' : plan() }}</span>
+          <button
+            class="pill lime"
+            (click)="batch.start()"
+            [disabled]="!batch.todo().jobs || !!batch.blocked() || batch.checking()"
+          >
+            Upload and convert <vo-icon name="arrow" />
+          </button>
         }
       </div>
     </section>
@@ -166,7 +187,7 @@
       }
     </section>
   </div>
-  @if (!composing()) {
+  @if (!batch.open()) {
     <button class="pill lime floating" (click)="compose()" [disabled]="!!paused()">
       New video <vo-icon name="upload" />
     </button>

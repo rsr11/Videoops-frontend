@@ -141,8 +141,7 @@ export function keptUntil(job: { expiresAt?: string | null }, now = Date.now()) 
 const limits: Record<string, string> = {
   DAILY_JOBS: 'You’ve used all your conversions for today. They reset at midnight UTC.',
   MONTHLY_JOBS: 'You’ve used all your conversions for this month. They reset on the 1st.',
-  ACTIVE_JOBS:
-    'You’re at your limit for conversions running at once. Wait for one to finish, then start this one.',
+  ACTIVE_JOBS: 'Your queue is full. Wait for a conversion to finish, then start more.',
   DAILY_UPLOADS: 'This would go over today’s upload limit. It resets at midnight UTC.',
   SITE_BUSY: 'VideoOps has reached its conversion limit for today. Please try again tomorrow.',
   UPLOAD_TOO_LARGE: 'This file is larger than your plan allows.',
@@ -152,18 +151,49 @@ const limits: Record<string, string> = {
 };
 export const limitText = (code: string) => limits[code] ?? '';
 
-// The limit that would stop a new upload of `size` bytes, as an API error code, or ''.
-// Checked before uploading, so nobody sends a whole video only to be refused afterwards.
-export function blockedBy(usage: Usage, size = 0) {
-  if (usage.paused) return 'PAUSED';
-  if (usage.jobsToday >= usage.dailyJobLimit) return 'DAILY_JOBS';
-  if (usage.jobsThisMonth >= usage.monthlyJobLimit) return 'MONTHLY_JOBS';
-  if (usage.activeJobs >= usage.activeJobLimit) return 'ACTIVE_JOBS';
-  if (
-    usage.uploadsToday >= usage.dailyUploadLimit ||
-    size > usage.dailyUploadByteLimit - usage.reservedUploadBytesToday
-  )
-    return 'DAILY_UPLOADS';
+export const conversions = (count: number) =>
+  count === 1 ? '1 conversion' : `${count} conversions`;
+
+// What a batch would use: one job per video and format, one upload per video.
+export interface Batch {
+  jobs: number;
+  uploads: number;
+  bytes: number;
+}
+
+// How many more jobs can start right now, whichever limit comes first.
+export const jobsLeft = (usage: Usage) =>
+  Math.max(
+    0,
+    Math.min(
+      usage.dailyJobLimit - usage.jobsToday,
+      usage.monthlyJobLimit - usage.jobsThisMonth,
+      usage.activeJobLimit - usage.activeJobs,
+    ),
+  );
+
+// Why this batch can't start, in words; '' when it can. Checked before uploading, so nobody
+// sends videos only to be refused afterwards. Without a batch: whether anything could start.
+export function batchIssue(usage: Usage, batch: Batch = { jobs: 1, uploads: 1, bytes: 0 }) {
+  if (usage.paused) return limitText('PAUSED');
+  const jobLimits: [string, number, string][] = [
+    ['DAILY_JOBS', usage.dailyJobLimit - usage.jobsToday, 'left today'],
+    ['MONTHLY_JOBS', usage.monthlyJobLimit - usage.jobsThisMonth, 'left this month'],
+    ['ACTIVE_JOBS', usage.activeJobLimit - usage.activeJobs, 'free in your queue right now'],
+  ];
+  for (const [code, left, where] of jobLimits) {
+    if (left <= 0) return limitText(code);
+    if (batch.jobs > left)
+      return `This makes ${conversions(batch.jobs)}, but you have ${left} ${where}. Remove a video or a format.`;
+  }
+  if (!batch.uploads) return '';
+  const uploads = usage.dailyUploadLimit - usage.uploadsToday;
+  const bytes = usage.dailyUploadByteLimit - usage.reservedUploadBytesToday;
+  if (uploads <= 0 || bytes <= 0) return limitText('DAILY_UPLOADS');
+  if (batch.uploads > uploads)
+    return `You chose ${batch.uploads} videos, but you can upload ${uploads} more today.`;
+  if (batch.bytes > bytes)
+    return `That’s ${formatBytes(batch.bytes)} to upload, but you have ${formatBytes(bytes)} left today.`;
   return '';
 }
 
