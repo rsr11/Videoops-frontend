@@ -7,6 +7,7 @@ import { JobHistory } from './dashboard/history';
 import { WorkspaceLayout } from './dashboard/layout';
 import { Contact } from './info/contact';
 import { InfoLayout } from './info/info-layout';
+import { Plans } from './info/plans';
 import { Privacy } from './info/privacy';
 import { Terms } from './info/terms';
 
@@ -28,6 +29,7 @@ export const routes: Routes = [
     path: '',
     component: InfoLayout,
     children: [
+      { path: 'plans', component: Plans, title: 'Plans — VideoOps' },
       { path: 'privacy', component: Privacy, title: 'Privacy policy — VideoOps' },
       { path: 'terms', component: Terms, title: 'Terms of use — VideoOps' },
       { path: 'contact', component: Contact, title: 'Contact — VideoOps' },

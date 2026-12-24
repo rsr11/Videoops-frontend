@@ -1,33 +1,31 @@
 import {
   Component,
-  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../icons';
 import { JobList } from './job-list';
 import { autoRefresh } from '../workspace/auto-refresh';
-import { videoSeconds } from '../workspace/video-length';
-import { StorageError, WorkspaceApi, WorkspaceError } from '../workspace/workspace-api';
+import { UploadBatch, type BatchItem } from '../workspace/upload-batch';
+import { WorkspaceApi, WorkspaceError } from '../workspace/workspace-api';
 import {
   MAX_UPLOAD_BYTES,
-  blockedBy,
-  checkLength,
-  checkVideo,
+  conversions,
   formatBytes,
   formatDuration,
   isActive,
+  jobsLeft,
   limitText,
   presetLabel,
-  uploadFileName,
   type Job,
-  type Usage,
   type VideoPreset,
 } from '../workspace/workspace.models';
 
@@ -35,30 +33,7 @@ function problem(error: unknown) {
   const status = error instanceof WorkspaceError ? error.status : 0;
   if (status === 401) return ''; // Session ended; the layout redirects.
   if (status === 429) return 'Too many requests. Wait a minute, then refresh.';
-  return 'Could not load your workspace. Check that the API is running, then refresh.';
-}
-
-type Phase = 'idle' | 'requesting' | 'uploading' | 'starting';
-
-function uploadProblem(error: unknown, phase: Phase) {
-  if (error instanceof DOMException && error.name === 'AbortError')
-    return 'Upload cancelled. It still counts toward today’s uploads.';
-  if (error instanceof StorageError) {
-    if (error.status === 0)
-      return 'The upload was blocked or interrupted. Check your connection and try again.';
-    return 'Storage refused the upload (the link may have expired). Please try again.';
-  }
-  const { status, code } = error instanceof WorkspaceError ? error : { status: 0, code: '' };
-  if (status === 401) return ''; // Session ended; the redirect handles it.
-  if (limitText(code)) return limitText(code);
-  // An API without error codes (before V18):
-  if (status === 429)
-    return phase === 'starting'
-      ? 'You’ve reached a job limit (daily, monthly or active). Check Usage, then try later.'
-      : 'You’ve reached today’s upload limit. Check Usage, then try tomorrow.';
-  if (status === 400) return 'This video can’t be uploaded. MP4 files up to 100 MB only.';
-  if (status === 409) return 'The upload didn’t arrive complete. Please try again.';
-  return 'Something went wrong. Please try again.';
+  return 'Could not load your workspace. Check your connection, then refresh.';
 }
 
 @Component({
@@ -66,44 +41,38 @@ function uploadProblem(error: unknown, phase: Phase) {
   imports: [RouterLink, Icon, JobList],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
-  host: { '(window:beforeunload)': 'leaving($event)' },
 })
 export class Dashboard {
   private readonly api = inject(WorkspaceApi);
   private readonly injector = inject(Injector);
   private readonly composer = viewChild<ElementRef<HTMLElement>>('composer');
 
-  readonly usage = signal<Usage | null>(null);
+  // New export: pick MP4s, choose formats, upload straight to S3, start the jobs.
+  readonly batch = inject(UploadBatch);
+  readonly usage = this.batch.usage;
   readonly jobs = signal<Job[] | null>(null);
   readonly loading = signal(false);
   readonly problem = signal('');
   private inFlight = false;
+  private again = false;
 
-  // New export: pick an MP4, choose a format, upload straight to S3, start the job.
   readonly presets: VideoPreset[] = ['VERTICAL', 'SQUARE', 'LANDSCAPE'];
-  readonly composing = signal(false);
-  readonly file = signal<File | null>(null);
-  readonly preset = signal<VideoPreset>('VERTICAL');
-  readonly phase = signal<Phase>('idle');
-  readonly progress = signal(0);
-  readonly percent = computed(() => Math.round(this.progress() * 100));
-  readonly uploadIssue = signal('');
-  readonly notice = signal('');
-  private uploadAbort?: AbortController;
-  private picked = 0;
-
+  readonly percent = computed(() => Math.round(this.batch.progress() * 100));
   readonly paused = computed(() => (this.usage()?.paused ? limitText('PAUSED') : ''));
-  // The limit that stops a new export right now, in words; '' when there is none.
-  readonly blocked = computed(() => {
-    const usage = this.usage();
-    return usage ? limitText(blockedBy(usage, this.file()?.size)) : '';
-  });
   readonly videoRule = computed(() => {
     const usage = this.usage();
     const size = formatBytes(usage?.maxUploadBytes ?? MAX_UPLOAD_BYTES);
     return usage?.maxVideoSeconds
-      ? `Up to ${formatDuration(usage.maxVideoSeconds)} and ${size}`
-      : `Up to ${size}`;
+      ? `Up to ${formatDuration(usage.maxVideoSeconds)} and ${size} each`
+      : `Up to ${size} each`;
+  });
+  // "Creates 4 conversions. You can start up to 5 right now."
+  readonly plan = computed(() => {
+    const { jobs } = this.batch.todo();
+    const usage = this.usage();
+    if (!jobs) return '';
+    const left = usage ? ` You can start up to ${jobsLeft(usage)} right now.` : '';
+    return `Creates ${conversions(jobs)}.${left}`;
   });
 
   readonly presetLabel = presetLabel;
@@ -127,19 +96,27 @@ export class Dashboard {
   });
 
   constructor() {
-    // Leaving the dashboard (e.g. session ended) stops an upload in progress.
-    inject(DestroyRef).onDestroy(() => this.uploadAbort?.abort());
     // While a job is queued or processing, refresh quietly so it turns Ready on its own.
     autoRefresh(
       () => !!this.jobs()?.some(isActive),
       () => this.load(true),
     );
+    // A batch started jobs: show them.
+    let seen = this.batch.changed();
+    effect(() => {
+      const changed = this.batch.changed();
+      if (changed !== seen) untracked(() => this.load(true));
+      seen = changed;
+    });
     void this.load();
   }
 
   // quiet: background refresh — no "Refreshing…" state on the button.
-  async load(quiet = false) {
-    if (this.inFlight) return;
+  async load(quiet = false): Promise<void> {
+    if (this.inFlight) {
+      this.again = true;
+      return;
+    }
     this.inFlight = true;
     if (!quiet) this.loading.set(true);
     const [usage, jobs] = await Promise.allSettled([this.api.usage(), this.api.jobs()]);
@@ -149,6 +126,11 @@ export class Dashboard {
     this.problem.set(failed ? problem(failed.reason) : '');
     this.loading.set(false);
     this.inFlight = false;
+    // Something changed while this was loading, so the answer may already be out of date.
+    if (this.again) {
+      this.again = false;
+      await this.load(true);
+    }
   }
 
   // A job was deleted: drop it now, then reload so the list fills up again.
@@ -158,66 +140,30 @@ export class Dashboard {
   }
 
   compose() {
-    this.notice.set('');
-    this.uploadIssue.set('');
-    this.composing.set(true);
+    this.batch.notice.set('');
+    this.batch.issue.set('');
+    this.batch.open.set(true);
     // On phones the button floats, so the form can open above the visible part of the page.
     afterNextRender(() => this.composer()?.nativeElement.scrollIntoView({ block: 'nearest' }), {
       injector: this.injector,
     });
   }
 
-  async choose(file?: File) {
-    if (!file) return;
-    const pick = ++this.picked;
-    this.file.set(null);
-    let issue = checkVideo(file, this.usage()?.maxUploadBytes);
-    this.uploadIssue.set(issue);
-    if (issue) return;
-    const seconds = await videoSeconds(file);
-    if (pick !== this.picked) return; // Another file was chosen meanwhile.
-    issue = checkLength(seconds, this.usage()?.maxVideoSeconds);
-    this.uploadIssue.set(issue);
-    this.file.set(issue ? null : file);
+  choose(picker: HTMLInputElement) {
+    const files = [...(picker.files ?? [])];
+    picker.value = ''; // So the same file can be chosen again after removing it.
+    void this.batch.add(files);
   }
 
-  async start() {
-    const file = this.file();
-    if (!file || this.phase() !== 'idle') return;
-    const preset = this.preset();
-    const abort = (this.uploadAbort = new AbortController());
-    this.uploadIssue.set('');
-    this.notice.set('');
-    try {
-      this.phase.set('requesting');
-      // Check the limits again first: another tab or device may have used them up.
-      const usage = await this.api.usage().catch(() => null);
-      if (usage) this.usage.set(usage);
-      if (this.blocked()) return void this.load(true);
-      const ticket = await this.api.createUpload(file.size, uploadFileName(file.name));
-      this.progress.set(0);
-      this.phase.set('uploading');
-      await this.api.upload(ticket, file, (p) => this.progress.set(p), abort.signal);
-      this.phase.set('starting');
-      await this.api.createJob(ticket.objectKey, preset);
-      this.file.set(null);
-      this.composing.set(false);
-      this.notice.set(`${presetLabel(preset)} job started. It shows as Ready when it’s done.`);
-      void this.load();
-    } catch (error) {
-      this.uploadIssue.set(uploadProblem(error, this.phase()));
-    } finally {
-      this.phase.set('idle');
-      this.uploadAbort = undefined;
-    }
-  }
-
-  cancel() {
-    this.uploadAbort?.abort();
-  }
-
-  // Closing or reloading the tab would cut the upload off; ask the browser to confirm.
-  leaving(event: BeforeUnloadEvent) {
-    if (this.phase() !== 'idle') event.preventDefault();
+  // The line under a video's name in the list.
+  itemText(item: BatchItem) {
+    if (item.state === 'preparing') return 'Preparing upload…';
+    if (item.state === 'uploading') return `Uploading… ${this.percent()}%`;
+    if (item.state === 'starting') return 'Starting conversions…';
+    if (item.state === 'done') return 'Started';
+    const size = formatBytes(item.file.size);
+    if (item.started.length)
+      return `${size} · Already started: ${item.started.map(presetLabel).join(', ')}`;
+    return item.objectKey ? `${size} · Uploaded` : size;
   }
 }

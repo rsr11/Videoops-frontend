@@ -4,7 +4,7 @@ import { Session } from '../auth/session';
 import { SiteFooter } from '../site-footer';
 import { ThemeToggle } from '../theme';
 
-// Shell for the Privacy, Terms and Contact pages: slim header, the page, footer.
+// Shell for the Plans, Privacy, Terms and Contact pages: slim header, the page, footer.
 @Component({
   selector: 'vo-info',
   imports: [RouterLink, RouterOutlet, SiteFooter, ThemeToggle],

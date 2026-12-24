@@ -60,6 +60,18 @@ vo-site-footer {
 .signout:disabled {
   opacity: 0.55;
 }
+.beta-bar {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  color: var(--text);
+}
+.beta-bar a {
+  font-weight: 620;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 @media (max-width: 1000px) {
   .email {
     display: none;

@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  blockedBy,
   checkLength,
   checkVideo,
   failureText,
@@ -158,28 +157,6 @@ test('the size and length limits come from the plan', () => {
   assert.equal(checkLength(null, 120), '');
   assert.equal(checkLength(500, undefined), '');
   assert.equal(plain(formatDuration(119.7)), '2 min');
-});
-
-test('a limit that is used up is found before uploading', () => {
-  const usage = {
-    jobsToday: 0,
-    dailyJobLimit: 5,
-    jobsThisMonth: 0,
-    monthlyJobLimit: 30,
-    activeJobs: 0,
-    activeJobLimit: 1,
-    uploadsToday: 0,
-    dailyUploadLimit: 10,
-    reservedUploadBytesToday: 0,
-    dailyUploadByteLimit: 500,
-  };
-  assert.equal(blockedBy(usage, 500), '');
-  assert.equal(blockedBy({ ...usage, paused: true, jobsToday: 5 }), 'PAUSED');
-  assert.equal(blockedBy({ ...usage, jobsToday: 5 }), 'DAILY_JOBS');
-  assert.equal(blockedBy({ ...usage, jobsThisMonth: 30 }), 'MONTHLY_JOBS');
-  assert.equal(blockedBy({ ...usage, activeJobs: 1 }), 'ACTIVE_JOBS');
-  assert.equal(blockedBy({ ...usage, uploadsToday: 10 }), 'DAILY_UPLOADS');
-  assert.equal(blockedBy({ ...usage, reservedUploadBytesToday: 100 }, 401), 'DAILY_UPLOADS');
 });
 
 test('every limit code from the API has its own text', () => {

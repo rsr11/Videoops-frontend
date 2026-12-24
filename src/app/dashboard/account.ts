@@ -39,7 +39,7 @@ export class Account {
       ...(u.plan ? [{ label: 'Plan', value: planLabel(u.plan) }] : []),
       { label: 'Jobs per day', value: String(u.dailyJobLimit) },
       { label: 'Jobs per month', value: String(u.monthlyJobLimit) },
-      { label: 'Jobs running at once', value: String(u.activeJobLimit) },
+      { label: 'Jobs in the queue at once', value: String(u.activeJobLimit) },
       { label: 'Uploads per day', value: String(u.dailyUploadLimit) },
       { label: 'Upload data per day', value: formatBytes(u.dailyUploadByteLimit) },
       ...(u.maxVideoSeconds

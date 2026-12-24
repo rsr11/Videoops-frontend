@@ -101,7 +101,7 @@ export class App implements AfterViewInit, OnDestroy {
     ],
     [
       'What can I upload?',
-      'MP4 videos up to 2 minutes and 100 MB each. You choose one format per export, and you can start another export for a different format.',
+      'MP4 videos up to 2 minutes and 100 MB each. You can add several videos at once and choose one or more formats for them.',
     ],
     [
       'Where do I download my video?',

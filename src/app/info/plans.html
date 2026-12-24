@@ -1,0 +1,63 @@
+<div class="title">
+  <h1>Free during the <em class="stroke">beta.</em></h1>
+  <p class="lede">
+    VideoOps is new, and we’re testing it with real videos before the full launch. Use it for free,
+    then tell us what to fix.
+  </p>
+</div>
+<ul class="plans">
+  <li class="card now">
+    <span class="tag">Available now</span>
+    <h2>Free beta</h2>
+    <p>Everything VideoOps can do today. No card needed.</p>
+    <ul>
+      @for (item of free; track item) {
+        <li><vo-icon name="check" />{{ item }}</li>
+      }
+    </ul>
+    @if (session.user()) {
+      <a class="pill lime" routerLink="/dashboard">Open dashboard <vo-icon name="arrow" /></a>
+    } @else {
+      <a class="pill lime" routerLink="/" [queryParams]="{ next: 'dashboard' }"
+        >Join the beta <vo-icon name="arrow"
+      /></a>
+    }
+  </li>
+  @for (plan of planned; track plan.name) {
+    <li class="card">
+      <span class="tag">After the beta</span>
+      <h2>{{ plan.name }}</h2>
+      <p>{{ plan.text }}</p>
+      <ul>
+        @for (item of plan.items; track item) {
+          <li><vo-icon name="check" />{{ item }}</li>
+        }
+      </ul>
+      <p class="soon">Not available yet</p>
+    </li>
+  }
+</ul>
+<p class="fine">
+  Pro and Agency are plans for later, so their limits may still change. We’ll announce prices before
+  they start, and nothing you use in the beta will be charged. Beta places are limited.
+</p>
+<section class="card feedback" id="feedback" aria-labelledby="feedback-title">
+  <div>
+    <h2 id="feedback-title">Help us get it <em>right.</em></h2>
+    <p>Convert one or two of your own videos, then send us short answers to these questions:</p>
+    <ul>
+      @for (question of questions; track question) {
+        <li>{{ question }}</li>
+      }
+    </ul>
+  </div>
+  <div class="send">
+    <a class="pill lime" [href]="gmail" target="_blank" rel="noopener"
+      >Write feedback in Gmail <vo-icon name="arrow"
+    /></a>
+    <a class="other" [href]="mailto">Use another email app</a>
+    <p>
+      Or write to <strong>{{ email }}</strong>. Please don’t attach your videos.
+    </p>
+  </div>
+</section>

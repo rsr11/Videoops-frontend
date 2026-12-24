@@ -78,6 +78,8 @@ async function setup(context: BrowserContext) {
     usage: { ...usage } as typeof usage & Partial<typeof plan>,
     refuseUpload: null as { status: number; code: string } | null,
     refuseJob: null as { status: number; code: string } | null,
+    // Jobs the API accepts before refuseJob applies.
+    acceptJobs: 0,
     s3Fail: false,
     s3Delay: 0,
     uploads: [] as { sizeBytes: number; fileName?: string }[],
@@ -88,8 +90,9 @@ async function setup(context: BrowserContext) {
     puts: [] as { headers: Record<string, string>; size: number }[],
     created: [] as { objectKey: string; preset: string }[],
   };
-  const objectKey = 'uploads/a5b92b13-0000-4000-8000-0000000000aa.mp4';
-  const putUrl = 'https://videoops-test.s3.amazonaws.com/' + objectKey + '?X-Amz-Signature=x';
+  // Ends in aa, ab, ac… for uploads and bb, bc, bd… for jobs.
+  const id = (first: number, index: number) =>
+    'a5b92b13-0000-4000-8000-0000000000' + (first + index).toString(16);
   await context.route('**/api/v1/workspace/**', async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -121,12 +124,13 @@ async function setup(context: BrowserContext) {
           json: { code: state.refuseUpload.code, message: 'x' },
         });
       const body = req.postDataJSON();
+      const objectKey = `uploads/${id(0xaa, state.uploads.length)}.mp4`;
       state.uploads.push(body);
       return route.fulfill({
         status: 201,
         json: {
           objectKey,
-          uploadUrl: putUrl,
+          uploadUrl: `https://videoops-test.s3.amazonaws.com/${objectKey}?X-Amz-Signature=x`,
           expiresAt: '2026-12-19T10:05:00Z',
           requiredHeaders: {
             'content-length': [String(body.sizeBytes)],
@@ -137,20 +141,20 @@ async function setup(context: BrowserContext) {
       });
     }
     if (req.method() === 'POST' && path === 'jobs') {
-      if (state.refuseJob)
+      if (state.refuseJob && state.created.length >= state.acceptJobs)
         return route.fulfill({
           status: state.refuseJob.status,
           json: { code: state.refuseJob.code, message: 'x' },
         });
       const body = req.postDataJSON();
+      const jobId = id(0xbb, state.created.length);
       state.created.push(body);
-      const id = 'a5b92b13-0000-4000-8000-0000000000bb';
       const name = state.uploads.at(-1)?.fileName ?? null;
-      state.jobs = [job(id, body.preset, 'PENDING', false, name), ...state.jobs];
+      state.jobs = [job(jobId, body.preset, 'PENDING', false, name), ...state.jobs];
       return route.fulfill({
         status: 201,
         json: {
-          id,
+          id: jobId,
           preset: body.preset,
           status: 'PENDING',
           createdAt: '2026-12-19T09:40:00Z',
@@ -406,7 +410,7 @@ test('API errors are shown and Refresh recovers', async ({ page, context }) => {
 
 const clip = { name: 'clip.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(256 * 1024, 1) };
 const composer = (page: Page) => page.getByRole('region', { name: 'New export' });
-async function chooseClip(page: Page, file = clip) {
+async function chooseClip(page: Page, file: typeof clip | (typeof clip)[] = clip) {
   await page.getByRole('button', { name: 'New video' }).click();
   await composer(page).locator('input[type=file]').setInputFiles(file);
 }
@@ -419,10 +423,11 @@ test('upload: MP4 goes straight to S3 with the signed headers, then the job star
   await openDashboard(page);
   await chooseClip(page);
   await expect(composer(page)).toContainText('clip.mp4');
+  await composer(page).getByText('Vertical 9:16').click(); // Chosen by default; turn it off.
   await composer(page).getByText('Square 1:1').click();
   await composer(page).getByRole('button', { name: 'Upload and convert' }).click();
 
-  await expect(page.getByRole('status')).toContainText('Square 1:1 job started');
+  await expect(page.locator('.notice')).toContainText('Square 1:1 job started');
   await expect(composer(page)).toHaveCount(0);
   await expect(jobs(page).getByRole('listitem').first()).toContainText('clip.mp4');
   await expect(jobs(page).getByRole('listitem').first()).toContainText('Square 1:1');
@@ -707,7 +712,7 @@ test('sign out of all devices: rate limit is explained; an expired token is refr
 });
 
 const start = (page: Page) => composer(page).getByRole('button', { name: 'Upload and convert' });
-const issue = (page: Page) => composer(page).getByRole('alert');
+const issue = (page: Page) => composer(page).locator('.upload-issue');
 
 test('plan: name, longest video and how long videos are kept', async ({ page, context }) => {
   const state = await setup(context);
@@ -717,7 +722,7 @@ test('plan: name, longest video and how long videos are kept', async ({ page, co
     'Videos are deleted 7 days after they’re converted.',
   );
   await page.getByRole('button', { name: 'New video' }).first().click();
-  await expect(composer(page)).toContainText(/Up to 2\smin and 100\sMB/);
+  await expect(composer(page)).toContainText(/Up to 2\smin and 100\sMB each/);
   await page.getByRole('link', { name: 'Account' }).click();
   const limits = page.getByRole('region', { name: 'Plan limits' });
   await expect(limits).toContainText(/Plan\s*Free/);
@@ -756,15 +761,12 @@ test('a used-up limit stops the export before anything is uploaded', async ({ pa
   expect(state.uploads).toHaveLength(0);
 });
 
-test('one conversion at a time: the next can start once the first is done', async ({
-  page,
-  context,
-}) => {
+test('a full queue: more can start once a conversion is done', async ({ page, context }) => {
   const state = await setup(context);
   Object.assign(state.usage, plan, { activeJobs: 1, activeJobLimit: 1 });
   await openDashboard(page);
   await chooseClip(page);
-  await expect(issue(page)).toContainText('conversions running at once');
+  await expect(issue(page)).toContainText('Your queue is full');
   await expect(start(page)).toBeDisabled();
   state.usage.activeJobs = 0;
   state.jobs = [job(ready, 'VERTICAL', 'COMPLETED', true)];
@@ -835,4 +837,176 @@ test('failed jobs say why, ready ones say how long they are kept', async ({ page
   await check(jobs(page));
   await page.getByRole('link', { name: 'View all' }).click();
   await check(history(page));
+});
+
+const named = (name: string) => ({ ...clip, name });
+const queue = (page: Page) => composer(page).getByRole('list', { name: 'Chosen videos' });
+const key = (end: string) => `uploads/a5b92b13-0000-4000-8000-0000000000${end}.mp4`;
+// Both "Vertical" (the default) and "Square".
+const twoFormats = (page: Page) => composer(page).getByText('Square 1:1').click();
+
+test('bulk: each video uploads once and gets one job per format', async ({ page, context }) => {
+  const state = await setup(context);
+  Object.assign(state.usage, plan);
+  await openDashboard(page);
+  await chooseClip(page, [named('one.mp4'), named('two.mp4')]);
+  await expect(queue(page).getByRole('listitem')).toHaveCount(2);
+  await expect(composer(page)).toContainText('Creates 2 conversions. You can start up to 2');
+  await twoFormats(page);
+  await expect(issue(page)).toContainText('This makes 4 conversions, but you have 2 free');
+  state.usage.activeJobLimit = 10; // Like the API: the queue holds a whole day's jobs.
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(composer(page)).toContainText('Creates 4 conversions. You can start up to 8');
+  await start(page).click();
+
+  await expect(page.locator('.notice')).toContainText('4 conversions started');
+  await expect(composer(page)).toHaveCount(0);
+  expect(state.uploads.map((u) => u.fileName)).toEqual(['one.mp4', 'two.mp4']);
+  expect(state.puts).toHaveLength(2);
+  expect(state.created).toEqual([
+    { objectKey: key('aa'), preset: 'VERTICAL' },
+    { objectKey: key('aa'), preset: 'SQUARE' },
+    { objectKey: key('ab'), preset: 'VERTICAL' },
+    { objectKey: key('ab'), preset: 'SQUARE' },
+  ]);
+  await expect(jobs(page).getByRole('listitem')).toHaveCount(6);
+});
+
+test('bulk: a batch over the limit can’t start until it fits', async ({ page, context }) => {
+  const state = await setup(context);
+  Object.assign(state.usage, plan, { jobsToday: 7, activeJobs: 0, activeJobLimit: 10 });
+  await openDashboard(page);
+  await chooseClip(page, [named('one.mp4'), named('two.mp4')]);
+  await twoFormats(page);
+  await expect(issue(page)).toContainText('This makes 4 conversions, but you have 3 left today.');
+  await expect(start(page)).toBeDisabled();
+  await composer(page).getByRole('button', { name: 'Remove two.mp4' }).click();
+  await expect(issue(page)).toHaveCount(0);
+  await expect(start(page)).toBeEnabled();
+  // No format chosen: nothing to start.
+  await composer(page).getByText('Vertical 9:16').click();
+  await twoFormats(page);
+  await expect(start(page)).toBeDisabled();
+  expect(state.uploads).toHaveLength(0);
+});
+
+for (const code of ['DAILY_JOBS', 'ACTIVE_JOBS', 'MONTHLY_JOBS', 'SITE_BUSY'])
+  test(`bulk: ${code} partway keeps what started; trying again only does the rest`, async ({
+    page,
+    context,
+  }) => {
+    const state = await setup(context);
+    Object.assign(state.usage, plan, { activeJobLimit: 10 });
+    state.refuseJob = { status: 429, code };
+    state.acceptJobs = 3;
+    await openDashboard(page);
+    await chooseClip(page, [named('one.mp4'), named('two.mp4'), named('three.mp4')]);
+    await twoFormats(page);
+    await start(page).click();
+    await expect(issue(page)).toContainText('3 of 6 conversions started.');
+    await expect(issue(page)).toContainText(
+      {
+        DAILY_JOBS: 'all your conversions for today',
+        ACTIVE_JOBS: 'Your queue is full',
+        MONTHLY_JOBS: 'all your conversions for this month',
+        SITE_BUSY: 'reached its conversion limit for today',
+      }[code]!,
+    );
+    // The third video was never sent; the first is finished and gone from the list.
+    expect(state.uploads).toHaveLength(2);
+    await expect(queue(page).getByRole('listitem')).toHaveCount(2);
+    await expect(queue(page)).toContainText('Already started: Vertical 9:16');
+
+    state.refuseJob = null;
+    await expect(composer(page)).toContainText('Creates 3 conversions.');
+    await start(page).click();
+    await expect(page.locator('.notice')).toContainText('3 conversions started');
+    expect(state.uploads.map((u) => u.fileName)).toEqual(['one.mp4', 'two.mp4', 'three.mp4']);
+    expect(state.created.map((c) => c.objectKey.slice(-6, -4) + c.preset[0])).toEqual([
+      'aaV',
+      'aaS',
+      'abV',
+      'abS',
+      'acV',
+      'acS',
+    ]);
+  });
+
+test('bulk: one bad video doesn’t stop the others', async ({ page, context }) => {
+  const state = await setup(context);
+  Object.assign(state.usage, plan, { activeJobLimit: 10 });
+  await openDashboard(page);
+  // Refused when chosen: not an MP4.
+  await chooseClip(page, [named('one.mp4'), { ...clip, name: 'notes.mov' }]);
+  await expect(issue(page)).toHaveText('notes.mov: Choose a non-empty MP4 file.');
+  await expect(queue(page).getByRole('listitem')).toHaveCount(1);
+  await composer(page)
+    .locator('input[type=file]')
+    .setInputFiles([named('two.mp4'), named('three.mp4')]);
+  await expect(queue(page).getByRole('listitem')).toHaveCount(3);
+
+  // Refused by the API for the second video only.
+  await context.route('**/api/v1/workspace/jobs', (route) =>
+    route.request().postDataJSON()?.objectKey === key('ab')
+      ? route.fulfill({ status: 409, json: {} })
+      : route.fallback(),
+  );
+  await start(page).click();
+  await expect(issue(page)).toContainText('2 of 3 conversions started.');
+  await expect(issue(page)).toContainText('two.mp4: The upload didn’t arrive complete.');
+  await expect(queue(page).getByRole('listitem')).toHaveCount(1);
+  expect(state.created.map((c) => c.objectKey)).toEqual([key('aa'), key('ac')]);
+});
+
+test('bulk: an unanswered job request warns before trying again', async ({ page, context }) => {
+  const state = await setup(context);
+  Object.assign(state.usage, plan);
+  await openDashboard(page);
+  await chooseClip(page);
+  await context.route('**/api/v1/workspace/jobs', (route) => route.abort('failed'));
+  await start(page).click();
+  await expect(issue(page)).toContainText('Check Recent jobs before you try again');
+  expect(state.uploads).toHaveLength(1);
+});
+
+test('bulk: the batch carries on while visiting other pages', async ({ page, context }) => {
+  const state = await setup(context);
+  Object.assign(state.usage, plan, { activeJobLimit: 10 });
+  state.s3Delay = 700;
+  await openDashboard(page);
+  await chooseClip(page, [named('one.mp4'), named('two.mp4')]);
+  await start(page).click();
+  await page.getByRole('link', { name: 'Account' }).click();
+  await expect.poll(() => state.created.length).toBe(2);
+  await page.getByRole('link', { name: 'Overview' }).click();
+  await expect(page.locator('.notice')).toContainText('2 conversions started');
+  await expect(jobs(page).getByRole('listitem')).toHaveCount(4);
+});
+
+test('bulk: cancel and sign-out stop the rest', async ({ page, context }) => {
+  const state = await setup(context);
+  Object.assign(state.usage, plan, { activeJobLimit: 10 });
+  await openDashboard(page);
+  await chooseClip(page, [named('one.mp4'), named('two.mp4'), named('three.mp4')]);
+  state.s3Delay = 600;
+  await start(page).click();
+  await expect.poll(() => state.uploads.length).toBe(2);
+  await composer(page).getByRole('button', { name: 'Cancel' }).click();
+  await expect(issue(page)).toContainText('1 of 3 conversions started.');
+  await expect(issue(page)).toContainText('Upload cancelled');
+  await expect(queue(page).getByRole('listitem')).toHaveCount(2);
+
+  await start(page).click();
+  await expect.poll(() => state.uploads.length).toBe(3);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.waitForTimeout(1000);
+  expect(state.uploads).toHaveLength(3);
+  expect(state.created).toHaveLength(1);
+  // The next person to sign in doesn't see the chosen files.
+  await page.getByRole('button', { name: 'Get started' }).click();
+  await google(page).click();
+  await expect(heading(page)).toBeVisible();
+  await page.getByRole('button', { name: 'New video' }).click();
+  await expect(queue(page)).toHaveCount(0);
 });

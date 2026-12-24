@@ -75,7 +75,7 @@ export class JobHistory {
           ? ''
           : code === 429
             ? 'Too many requests. Wait a minute, then try again.'
-            : 'Could not load your jobs. Check that the API is running, then try again.',
+            : 'Could not load your jobs. Check your connection, then try again.',
       );
     } finally {
       if (id === this.request) this.loading.set(false);

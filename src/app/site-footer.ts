@@ -31,6 +31,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 })
 export class SiteFooter {
   readonly links = [
+    { path: '/plans', label: 'Plans' },
     { path: '/privacy', label: 'Privacy' },
     { path: '/terms', label: 'Terms' },
     { path: '/contact', label: 'Contact' },
