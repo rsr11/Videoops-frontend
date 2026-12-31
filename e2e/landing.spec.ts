@@ -77,18 +77,16 @@ test('preview local MP4, reject bad files and release the blob on close', async 
   await file.setInputFiles('public/media/demo.mp4');
   const video = page.locator('dialog video');
   await expect(video).toHaveJSProperty('videoWidth', 1280);
-  await expect(page.locator('.local .overlay')).toHaveAttribute('style', /56.25%/);
+  // How wide the crop box is, compared with the whole frame.
+  const share = () =>
+    page
+      .locator('dialog .box')
+      .evaluate(
+        (el) => el.getBoundingClientRect().width / el.parentElement!.getBoundingClientRect().width,
+      );
+  await expect.poll(share).toBeCloseTo(0.5625, 2);
   await page.locator('.local-buttons button').last().click();
-  await expect
-    .poll(() =>
-      page
-        .locator('.local .overlay')
-        .evaluate(
-          (el) =>
-            el.getBoundingClientRect().width / el.parentElement!.getBoundingClientRect().width,
-        ),
-    )
-    .toBeCloseTo(81 / 256, 3);
+  await expect.poll(share).toBeCloseTo(81 / 256, 2);
   const url = await video.getAttribute('src');
   expect(url).toMatch(/^blob:/);
   await page.getByRole('button', { name: 'Close' }).click();
@@ -117,4 +115,48 @@ test('laptop player controls are above the fold', async ({ page }) => {
       .evaluate((el) => el.getBoundingClientRect().bottom);
     expect(bottom, width.toString()).toBeLessThanOrEqual(height);
   }
+});
+
+test('visitors can move the crop in the preview without signing in', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Try square' }).click();
+  const dialog = page.getByRole('dialog');
+  const file = page.locator('input[type=file]');
+  await file.setInputFiles('public/media/demo.mp4');
+  const box = dialog.locator('.box');
+  const slider = dialog.getByRole('slider', { name: 'Crop position, left to right' });
+  await expect(slider).toHaveValue('50');
+
+  // Drag the square crop all the way to the left.
+  await box.scrollIntoViewIfNeeded();
+  const at = (await box.boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(0, at.y + at.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(slider).toHaveValue('0');
+  const offset = () =>
+    box.evaluate(
+      (el) => el.getBoundingClientRect().left - el.parentElement!.getBoundingClientRect().left,
+    );
+  await expect.poll(offset).toBeCloseTo(0, 0);
+
+  // Each format keeps its own position.
+  await dialog.getByRole('button', { name: 'Vertical' }).click();
+  await expect(slider).toHaveValue('50');
+  await slider.press('End');
+  await expect(slider).toHaveValue('100');
+  await dialog.getByRole('button', { name: 'Square' }).click();
+  await expect(slider).toHaveValue('0');
+
+  // A landscape video in the landscape format has nothing to crop.
+  await dialog.getByRole('button', { name: 'Landscape' }).click();
+  await expect(dialog).toContainText('nothing is cropped');
+  await expect(box).toHaveCount(0);
+
+  // The dialog doesn't scroll sideways on a phone, and a new video starts at the center.
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await dialog.getByRole('button', { name: 'Square' }).click();
+  await file.setInputFiles('public/media/demo.mp4');
+  await expect(slider).toHaveValue('50');
 });

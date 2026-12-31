@@ -33,6 +33,7 @@ export class CropPreview {
   readonly presets = input.required<VideoPreset[]>();
   readonly positions = input.required<Partial<Record<VideoPreset, number>>>();
   readonly moved = output<{ preset: VideoPreset; position: number }>();
+  readonly unreadable = output<void>();
 
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
   private readonly canvases = viewChildren<ElementRef<HTMLCanvasElement>>('frame');
@@ -91,11 +92,16 @@ export class CropPreview {
 
   loaded() {
     const video = this.video().nativeElement;
-    if (!video.videoWidth || !video.videoHeight) return this.failed.set(true);
+    if (!video.videoWidth || !video.videoHeight) return this.fail();
     this.size.set({ width: video.videoWidth, height: video.videoHeight });
     if (Number.isFinite(video.duration)) this.duration.set(video.duration);
     // The very first frame is often black.
     this.seek(Math.min(1, this.duration() / 10));
+  }
+
+  fail() {
+    this.failed.set(true);
+    this.unreadable.emit();
   }
 
   // While one seek is running, only the latest request is kept, so dragging stays smooth.
