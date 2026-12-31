@@ -95,6 +95,18 @@
               @if (item.state === 'done') {
                 <vo-icon name="check" />
               } @else if (!batch.running()) {
+                @if (batch.formatsLeft(item).length) {
+                  <button
+                    class="text-button"
+                    (click)="batch.toggleCrop(item.id)"
+                    [attr.aria-expanded]="item.cropOpen"
+                    [attr.aria-label]="
+                      (item.cropOpen ? 'Hide crop of ' : 'Choose crop of ') + item.file.name
+                    "
+                  >
+                    {{ item.cropOpen ? 'Hide crop' : 'Choose crop' }}
+                  </button>
+                }
                 <button
                   class="close"
                   (click)="batch.remove(item.id)"
@@ -102,6 +114,15 @@
                 >
                   <vo-icon name="close" />
                 </button>
+                @if (item.cropOpen && batch.formatsLeft(item).length) {
+                  <vo-crop-preview
+                    [url]="item.url"
+                    [name]="item.file.name"
+                    [presets]="batch.formatsLeft(item)"
+                    [positions]="item.positions"
+                    (moved)="batch.move(item.id, $event.preset, $event.position)"
+                  />
+                }
               }
             </li>
           }

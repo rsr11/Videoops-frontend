@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Session } from '../auth/session';
+import { clampPosition } from '../formats';
 import { videoSeconds } from './video-length';
 import { StorageError, WorkspaceApi, WorkspaceError } from './workspace-api';
 import {
@@ -17,6 +18,10 @@ import {
 export interface BatchItem {
   id: number;
   file: File;
+  url: string; // Local object URL for the crop preview; released with the item.
+  // Which part of the frame each format keeps; missing means the center (50).
+  positions: Partial<Record<VideoPreset, number>>;
+  cropOpen: boolean;
   state: 'waiting' | 'preparing' | 'uploading' | 'starting' | 'done';
   // Formats whose job already started, so trying again never starts them twice.
   started: VideoPreset[];
@@ -26,6 +31,9 @@ export interface BatchItem {
 
 // The API's answer to "start job" was lost, so the job may or may not exist.
 class Unconfirmed extends Error {}
+
+// Crop previews start open for this many videos; later ones open with a click.
+const OPEN_PREVIEWS = 5;
 
 const cancelled = () => new DOMException('Upload cancelled', 'AbortError');
 
@@ -123,7 +131,15 @@ export class UploadBatch {
       else
         this.items.update((items) => [
           ...items,
-          { id: ++this.lastId, file, state: 'waiting', started: [] },
+          {
+            id: ++this.lastId,
+            file,
+            url: URL.createObjectURL(file),
+            positions: {},
+            cropOpen: items.length < OPEN_PREVIEWS,
+            state: 'waiting',
+            started: [],
+          },
         ]);
     }
     this.issue.set(problems.join('\n'));
@@ -132,7 +148,18 @@ export class UploadBatch {
 
   remove(id: number) {
     this.issue.set('');
-    this.items.update((items) => items.filter((item) => item.id !== id));
+    this.keep((item) => item.id !== id);
+  }
+
+  // Moves the crop of one format of one video.
+  move(id: number, preset: VideoPreset, position: number) {
+    const item = this.item(id);
+    if (!item || this.running()) return;
+    this.patch(id, { positions: { ...item.positions, [preset]: clampPosition(position) } });
+  }
+
+  toggleCrop(id: number) {
+    this.patch(id, { cropOpen: !this.item(id)?.cropOpen });
   }
 
   toggle(preset: VideoPreset) {
@@ -186,7 +213,7 @@ export class UploadBatch {
       // One reload shows the first jobs; the dashboard then refreshes itself while they run.
       if (!before && started) this.changed.update((n) => n + 1);
     }
-    this.items.update((items) => items.filter((item) => item.state !== 'done'));
+    this.keep((item) => item.state !== 'done');
     if (problems.length) {
       const lead = started
         ? `${started} of ${conversions(total)} started. The rest are still in this list.`
@@ -223,7 +250,7 @@ export class UploadBatch {
     for (const preset of formats) {
       if (stop.aborted) throw cancelled();
       try {
-        await this.api.createJob(key!, preset);
+        await this.api.createJob(key!, preset, item.positions[preset]);
       } catch (error) {
         throw error instanceof WorkspaceError ? error : new Unconfirmed();
       }
@@ -235,6 +262,12 @@ export class UploadBatch {
 
   private item(id: number) {
     return this.items().find((item) => item.id === id);
+  }
+
+  // Drops the other videos from the list and releases their preview links.
+  private keep(wanted: (item: BatchItem) => boolean) {
+    for (const item of this.items()) if (!wanted(item)) URL.revokeObjectURL(item.url);
+    this.items.update((items) => items.filter(wanted));
   }
 
   private patch(id: number, change: Partial<BatchItem>) {
@@ -256,7 +289,7 @@ export class UploadBatch {
     this.checking.set(false);
     this.open.set(false);
     this.usage.set(null);
-    this.items.set([]);
+    this.keep(() => false);
     this.presets.set(['VERTICAL']);
     this.issue.set('');
     this.notice.set('');

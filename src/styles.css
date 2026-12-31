@@ -634,6 +634,20 @@ dialog .pill {
     max-width: max(900px, 148vh);
   }
 }
+@media (min-width: 731px) and (max-width: 1050px) {
+  /* Tablets: the menu takes its own space instead of floating over the buttons beside it. */
+  .landing {
+    gap: 14px;
+  }
+  .landing nav {
+    position: static;
+    transform: none;
+    gap: 18px;
+  }
+  .landing .header-actions {
+    gap: 14px;
+  }
+}
 @media (max-width: 950px) {
   .studio {
     grid-template-columns: 38fr 60fr;

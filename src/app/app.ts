@@ -73,12 +73,12 @@ export class App implements AfterViewInit, OnDestroy {
   readonly issue = signal('');
   readonly steps = [
     { icon: 'upload', title: 'Upload your video', text: 'Choose an MP4 from your device.' },
-    { icon: 'crop', title: 'Choose a format', text: 'Check the crop before you export.' },
+    { icon: 'crop', title: 'Choose a format', text: 'Drag the crop to keep what matters.' },
     { icon: 'download', title: 'Download your MP4', text: 'Save your video when it’s ready.' },
   ] as const;
   readonly features = [
     ['Three aspect ratios', 'Choose 9:16, 1:1 or 16:9.'],
-    ['Center crop', 'See which edges will be trimmed.'],
+    ['Movable crop', 'Choose which part of the frame to keep.'],
     ['Export status', 'Check when your file is ready.'],
   ];
   readonly cases = [
@@ -89,7 +89,7 @@ export class App implements AfterViewInit, OnDestroy {
   readonly questions = [
     [
       'How does the crop work?',
-      'VideoOps keeps the center of the frame and trims the edges to fit the format you choose.',
+      'VideoOps trims the edges to fit the format you choose. It keeps the center unless you move the crop: in your dashboard, drag the box over your video to choose what stays. The crop stays in the same place for the whole video.',
     ],
     [
       'Which formats can I choose?',

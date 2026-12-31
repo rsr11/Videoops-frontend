@@ -15,6 +15,7 @@ This repository is the Angular frontend. The Java and Spring Boot API and the FF
 ## What it does
 
 - **Crop preview:** try each format on your own video. The preview stays in the browser and uploads nothing.
+- **Choose the crop:** drag a box over your own video to pick which part of the frame each format keeps.
 - **Convert in bulk:** add several MP4s, choose one or more formats and follow each job until it's ready to download.
 - **Dashboard:** usage meters, recent jobs, and a full history with filters and pages kept in the URL.
 - **Clear problems:** a failed job says why, and limits are explained before an upload starts.

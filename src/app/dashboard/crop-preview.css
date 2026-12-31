@@ -1,0 +1,102 @@
+:host {
+  position: relative;
+  display: grid;
+  gap: 14px;
+}
+/* Only a source of frames. Kept rendered, because some browsers don't load hidden videos. */
+.source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.crops {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 20px;
+}
+.crop {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  max-width: 440px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-size: 15px;
+}
+.center {
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 620;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.center:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+.frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #070707;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.box {
+  position: absolute;
+  box-shadow:
+    0 0 0 2000px #14151aa6,
+    inset 0 0 0 3px var(--lime);
+  cursor: ns-resize;
+  user-select: none;
+  /* A finger moves the box along its own direction; the other still scrolls the page. */
+  touch-action: pan-x;
+}
+.box.across {
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.box.dragging {
+  box-shadow:
+    0 0 0 2000px #14151acc,
+    inset 0 0 0 4px var(--lime);
+}
+input {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  max-width: 560px;
+  font-size: 14px;
+  font-weight: 620;
+}
+.time input {
+  flex: 1 1 160px;
+}
+.time span:last-child {
+  font-variant-numeric: tabular-nums;
+}

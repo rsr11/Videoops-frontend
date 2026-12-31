@@ -23,6 +23,8 @@ export interface Job {
   failureReason?: string | null;
   // When a finished job is deleted automatically; null while it's queued or processing (V18+).
   expiresAt?: string | null;
+  // Which part of the frame was kept: 0 left/top, 50 center, 100 right/bottom. Newer APIs only.
+  cropPosition?: number | null;
 }
 
 // OwnedJobQueryService.JobPage (no total count; use hasNext)

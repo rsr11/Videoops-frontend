@@ -69,8 +69,9 @@ export class WorkspaceApi {
   createUpload(sizeBytes: number, fileName?: string): Promise<UploadTicket> {
     return this.request('POST', 'uploads', { sizeBytes, fileName }, isUploadTicket);
   }
-  createJob(objectKey: string, preset: VideoPreset): Promise<CreatedJob> {
-    return this.request('POST', 'jobs', { objectKey, preset }, isCreatedJob);
+  // cropPosition: 0 = left/top, 50 = center, 100 = right/bottom. An older API ignores it.
+  createJob(objectKey: string, preset: VideoPreset, cropPosition = 50): Promise<CreatedJob> {
+    return this.request('POST', 'jobs', { objectKey, preset, cropPosition }, isCreatedJob);
   }
 
   // Sends the file straight to S3. XMLHttpRequest, because fetch can't report upload progress.

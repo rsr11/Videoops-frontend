@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../icons';
+import { CropPreview } from './crop-preview';
 import { JobList } from './job-list';
 import { autoRefresh } from '../workspace/auto-refresh';
 import { UploadBatch, type BatchItem } from '../workspace/upload-batch';
@@ -38,7 +39,7 @@ function problem(error: unknown) {
 
 @Component({
   selector: 'vo-dashboard',
-  imports: [RouterLink, Icon, JobList],
+  imports: [RouterLink, Icon, CropPreview, JobList],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
