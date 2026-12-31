@@ -1,0 +1,95 @@
+<video
+  #video
+  class="source"
+  [src]="url()"
+  muted
+  playsinline
+  preload="auto"
+  tabindex="-1"
+  aria-hidden="true"
+  (loadedmetadata)="loaded()"
+  (loadeddata)="drawn.set(drawn() + 1)"
+  (seeked)="seeked()"
+  (error)="failed.set(true)"
+></video>
+@if (failed()) {
+  <p class="note">
+    Your browser can’t show this video, so you can’t move the crop here. We’ll keep the center.
+  </p>
+} @else if (size(); as source) {
+  <div class="crops">
+    @for (crop of crops(); track crop.preset) {
+      <div class="crop" role="group" [attr.aria-label]="crop.label + ' crop'">
+        <div class="head">
+          <strong>{{ crop.label }}</strong>
+          @if (crop.axis) {
+            <button
+              class="center"
+              (click)="move(crop.preset, 50)"
+              [disabled]="crop.position === 50"
+              [attr.aria-label]="'Center the ' + crop.label + ' crop of ' + name()"
+            >
+              Center
+            </button>
+          }
+        </div>
+        <div
+          class="frame"
+          [style.aspect-ratio]="aspect()"
+          [style.width]="'min(100%, ' + aspect() * 240 + 'px)'"
+        >
+          <canvas #frame width="480" [attr.height]="canvasHeight()" aria-hidden="true"></canvas>
+          @if (crop.axis) {
+            <span
+              class="box"
+              [class.across]="crop.axis === 'x'"
+              [class.dragging]="dragging() === crop.preset"
+              [style.left.%]="crop.box.x * 100"
+              [style.top.%]="crop.box.y * 100"
+              [style.width.%]="crop.box.width * 100"
+              [style.height.%]="crop.box.height * 100"
+              (pointerdown)="grab($event, crop)"
+              (pointermove)="pull($event, crop)"
+              (pointerup)="release()"
+              (pointercancel)="release()"
+            ></span>
+          }
+        </div>
+        @if (crop.axis) {
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            [value]="crop.position"
+            (input)="move(crop.preset, $any($event.target).valueAsNumber)"
+            (keydown)="key($event, crop)"
+            [attr.aria-label]="'Crop position, ' + crop.start + ' to ' + crop.end"
+            [attr.aria-valuetext]="crop.text"
+          />
+          <span class="note" aria-hidden="true">{{ crop.text }}</span>
+        } @else {
+          <p class="note">Your video already has this shape, so nothing is cropped.</p>
+        }
+      </div>
+    }
+  </div>
+  @if (duration()) {
+    <label class="time">
+      <span>Check another moment</span>
+      <input
+        type="range"
+        min="0"
+        [max]="duration()"
+        step="0.1"
+        [value]="time()"
+        (input)="seek($any($event.target).valueAsNumber)"
+        [attr.aria-valuetext]="clock(time()) + ' of ' + clock(duration())"
+      />
+      <span aria-hidden="true">{{ clock(time()) }} / {{ clock(duration()) }}</span>
+    </label>
+  }
+  <p class="note">Drag the box to choose what to keep. It stays in place for the whole video.</p>
+} @else {
+  <p class="note" role="status">Loading preview…</p>
+}

@@ -194,14 +194,13 @@ h2 {
   cursor: default;
 }
 .queue {
-  max-height: 380px;
   margin: 18px 0 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 .queue li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   min-height: 60px;
@@ -210,6 +209,10 @@ h2 {
 }
 .queue li.current {
   background: var(--selected);
+}
+.queue vo-crop-preview {
+  flex: 1 0 100%;
+  padding: 4px 8px 16px 0;
 }
 .queue .filename {
   font-weight: 650;

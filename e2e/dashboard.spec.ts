@@ -440,7 +440,11 @@ test('upload: MP4 goes straight to S3 with the signed headers, then the job star
   expect(state.puts[0].headers['if-none-match']).toBe('*');
   expect(state.puts[0].headers['authorization']).toBeUndefined();
   expect(state.created).toEqual([
-    { objectKey: 'uploads/a5b92b13-0000-4000-8000-0000000000aa.mp4', preset: 'SQUARE' },
+    {
+      objectKey: 'uploads/a5b92b13-0000-4000-8000-0000000000aa.mp4',
+      preset: 'SQUARE',
+      cropPosition: 50,
+    },
   ]);
   const posts = state.workspaceCalls.filter((c) => /uploads$|jobs$/.test(c.url));
   for (const call of posts) expect(call.auth).toBe('Bearer token-0');
@@ -864,10 +868,10 @@ test('bulk: each video uploads once and gets one job per format', async ({ page,
   expect(state.uploads.map((u) => u.fileName)).toEqual(['one.mp4', 'two.mp4']);
   expect(state.puts).toHaveLength(2);
   expect(state.created).toEqual([
-    { objectKey: key('aa'), preset: 'VERTICAL' },
-    { objectKey: key('aa'), preset: 'SQUARE' },
-    { objectKey: key('ab'), preset: 'VERTICAL' },
-    { objectKey: key('ab'), preset: 'SQUARE' },
+    { objectKey: key('aa'), preset: 'VERTICAL', cropPosition: 50 },
+    { objectKey: key('aa'), preset: 'SQUARE', cropPosition: 50 },
+    { objectKey: key('ab'), preset: 'VERTICAL', cropPosition: 50 },
+    { objectKey: key('ab'), preset: 'SQUARE', cropPosition: 50 },
   ]);
   await expect(jobs(page).getByRole('listitem')).toHaveCount(6);
 });
