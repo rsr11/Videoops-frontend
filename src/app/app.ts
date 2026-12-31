@@ -12,17 +12,22 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Session } from './auth/session';
 import { GoogleButton } from './auth/google-button';
+import { CropPreview } from './dashboard/crop-preview';
 import { Demo } from './demo';
 import { Icon } from './icons';
 import { centerCrop, formats, type Format } from './formats';
 import { SiteFooter } from './site-footer';
 import { ThemeToggle } from './theme';
+import type { VideoPreset } from './workspace/workspace.models';
 
 type Panel = 'Sign in' | 'Preview your video';
 
+// Same order as formats.
+const presets: VideoPreset[] = ['LANDSCAPE', 'SQUARE', 'VERTICAL'];
+
 @Component({
   selector: 'vo-landing',
-  imports: [Demo, Icon, GoogleButton, RouterLink, SiteFooter, ThemeToggle],
+  imports: [CropPreview, Demo, Icon, GoogleButton, RouterLink, SiteFooter, ThemeToggle],
   templateUrl: './app.html',
   host: { '(window:keydown.escape)': 'menu.set(false)' },
 })
@@ -68,8 +73,9 @@ export class App implements AfterViewInit, OnDestroy {
   readonly selected = signal<Format>(formats[2]);
   readonly localUrl = signal('');
   readonly fileName = signal('');
-  readonly videoAspect = signal(0);
-  readonly localCrop = computed(() => centerCrop(this.videoAspect() || 1, 1, this.selected()));
+  readonly preset = computed(() => presets[formats.indexOf(this.selected())]);
+  // The crop of each format, so switching between formats keeps what the visitor chose.
+  readonly positions = signal<Partial<Record<VideoPreset, number>>>({});
   readonly issue = signal('');
   readonly steps = [
     { icon: 'upload', title: 'Upload your video', text: 'Choose an MP4 from your device.' },
@@ -139,9 +145,8 @@ export class App implements AfterViewInit, OnDestroy {
     this.fileName.set(file.name);
     this.localUrl.set(URL.createObjectURL(file));
   }
-  metadata(v: HTMLVideoElement) {
-    if (!v.videoWidth || !v.videoHeight) return this.unreadable();
-    this.videoAspect.set(v.videoWidth / v.videoHeight);
+  move(preset: VideoPreset, position: number) {
+    this.positions.update((positions) => ({ ...positions, [preset]: position }));
   }
   unreadable() {
     this.clear();
@@ -150,7 +155,7 @@ export class App implements AfterViewInit, OnDestroy {
   clear() {
     const src = this.localUrl();
     this.localUrl.set('');
-    this.videoAspect.set(0);
+    this.positions.set({});
     this.issue.set('');
     this.fileName.set('');
     if (src) URL.revokeObjectURL(src);

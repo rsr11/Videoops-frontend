@@ -151,8 +151,8 @@
   @switch (panel()) {
     @case ('Preview your video') {
       <p>
-        Choose an MP4 to see the center crop on this device. You can move the crop when you export
-        from your dashboard. This demo doesn’t upload or export files.
+        Choose an MP4, pick a format, then drag the box to choose which part to keep. This preview
+        stays on your device: it doesn’t upload or export anything.
       </p>
       <input
         #file
@@ -164,28 +164,6 @@
       @if (issue()) {
         <p role="alert">{{ issue() }}</p>
       }
-      @if (localUrl()) {
-        <div
-          class="local"
-          [style.aspect-ratio]="videoAspect() || 16 / 9"
-          [style.width]="videoAspect() ? 'min(100%, ' + videoAspect() * 42 + 'dvh)' : '100%'"
-        >
-          <video
-            #local
-            playsinline
-            controls
-            [src]="localUrl()"
-            (loadedmetadata)="metadata(local)"
-            (error)="unreadable()"
-          ></video>
-          <span
-            class="overlay"
-            [style.width.%]="localCrop().width * 100"
-            [style.height.%]="localCrop().height * 100"
-          ></span>
-        </div>
-        <p class="filename">{{ fileName() }}</p>
-      }
       <div class="local-buttons" role="group" aria-label="Preview format">
         @for (f of formats; track f.ratio) {
           <button [attr.aria-pressed]="selected() === f" (click)="selected.set(f)">
@@ -196,6 +174,18 @@
       <p aria-live="polite">
         {{ selected().label }} · {{ selected().width }} × {{ selected().height }} px
       </p>
+      @if (localUrl()) {
+        <vo-crop-preview
+          style="width: min(100%, 440px); margin: 0 auto"
+          [url]="localUrl()"
+          [name]="fileName()"
+          [presets]="[preset()]"
+          [positions]="positions()"
+          (moved)="move($event.preset, $event.position)"
+          (unreadable)="unreadable()"
+        />
+        <p class="filename">{{ fileName() }}</p>
+      }
       <button class="pill lime" (click)="file.click()">
         <vo-icon name="upload" />{{ localUrl() ? 'Replace video' : 'Choose MP4' }}
       </button>

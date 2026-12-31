@@ -10,7 +10,7 @@
   (loadedmetadata)="loaded()"
   (loadeddata)="drawn.set(drawn() + 1)"
   (seeked)="seeked()"
-  (error)="failed.set(true)"
+  (error)="fail()"
 ></video>
 @if (failed()) {
   <p class="note">
